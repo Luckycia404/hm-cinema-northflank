@@ -4,6 +4,7 @@ const axios = require('axios');
 const { wrapper } = require('axios-cookiejar-support');
 const { CookieJar } = require('tough-cookie');
 const crypto = require('crypto');
+const https = require('https');
 const path = require('path');
 const { PassThrough, Readable } = require('stream');
 const { pipeline } = require('stream/promises');
@@ -599,6 +600,35 @@ function processApiResponse(response) {
         return response.data.data;
     }
     return response.data || response;
+}
+
+// Axios trims trailing Unicode whitespace from header values. MovieBox's current
+// web API requires a trailing U+00A0 in X-Fetch-Thief1, so use Node's native
+// HTTPS client for this request to preserve the exact captured header bytes.
+function requestJsonPreservingHeader(url, params, headers, timeoutMs = 15000) {
+    const target = new URL(url);
+    for (const [key, value] of Object.entries(params || {})) {
+        target.searchParams.set(key, String(value));
+    }
+    return new Promise((resolve, reject) => {
+        const request = https.get(target, { headers, timeout: timeoutMs }, response => {
+            let body = '';
+            response.setEncoding('utf8');
+            response.on('data', chunk => { body += chunk; });
+            response.on('end', () => {
+                if (response.statusCode < 200 || response.statusCode >= 300) {
+                    return reject(new Error(`MovieBox play API returned HTTP ${response.statusCode}`));
+                }
+                try {
+                    resolve({ data: JSON.parse(body), status: response.statusCode, headers: response.headers });
+                } catch (error) {
+                    reject(new Error(`MovieBox play API returned invalid JSON: ${error.message}`));
+                }
+            });
+        });
+        request.on('timeout', () => request.destroy(new Error('MovieBox play API request timed out')));
+        request.on('error', reject);
+    });
 }
 
 async function ensureCookiesAreAssigned() {
@@ -2103,35 +2133,30 @@ app.get('/api/sources/:movieId', async (req, res) => {
                 const playSe = season;
                 const playEp = episode;
                 const playUrl = 'https://mzfi.me/wefeed-h5api-bff/subject/play';
-                const playResponse = await axios.get(playUrl, {
-                    params: {
-                        subjectId: movieId,
-                        se: playSe,
-                        ep: playEp,
-                        detailPath,
-                        streamSignType: 1,
-                        'supportCodecs[hevc]': 1,
-                        'supportCodecs[h264]': 1
-                    },
-                    headers: {
-                        'Accept': 'application/json',
-                        'Authorization': 'Bearer ' + _activeLokToken,
-                        'Cookie': 'token=' + _activeLokToken,
-                        'User-Agent': 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/152.0.0.0 Mobile Safari/537.36',
-                        'Referer': `https://mzfi.me/spa/videoPlayPage/movies/${detailPath}?id=${movieId}&type=/movie/detail&lang=en`,
-                        'Origin': 'https://mzfi.me',
-                        'X-Client-Info': JSON.stringify({timezone: 'Africa/Accra'}),
-                        'X-Request-Lang': 'en',
-                        'X-Source': '',
-                        // Current MovieBox web clients require this exact marker,
-                        // including its trailing non-breaking space (U+00A0).
-                        // Without it the API silently returns a 23-second preview.
-                        'X-Fetch-Thief1': 'everyday1\u00a0',
-                        'X-No-High-Risk-Restrict': '0',
-                        'X-Vip-Restrict': '1'
-                    },
-                    timeout: 15000
-                });
+                const playResponse = await requestJsonPreservingHeader(playUrl, {
+                    subjectId: movieId,
+                    se: playSe,
+                    ep: playEp,
+                    seep: 'all',
+                    detailPath,
+                    streamSignType: 1,
+                    'supportCodecs[hevc]': 1,
+                    'supportCodecs[h264]': 1
+                }, {
+                    'Accept': 'application/json',
+                    'Authorization': 'Bearer ' + _activeLokToken,
+                    'Cookie': 'token=' + _activeLokToken,
+                    'User-Agent': 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/152.0.0.0 Mobile Safari/537.36',
+                    'Referer': `https://mzfi.me/spa/videoPlayPage/movies/${detailPath}?id=${movieId}&type=/movie/detail&lang=en`,
+                    'Origin': 'https://mzfi.me',
+                    'X-Client-Info': JSON.stringify({timezone: 'Africa/Accra'}),
+                    'X-Request-Lang': 'en',
+                    'X-Source': '',
+                    // The trailing U+00A0 is required; Axios trims it away.
+                    'X-Fetch-Thief1': 'everyday1\u00a0',
+                    'X-No-High-Risk-Restrict': '0',
+                    'X-Vip-Restrict': '1'
+                }, 15000);
                 const playData = processApiResponse(playResponse);
                 const playStreams = Array.isArray(playData?.streams) ? playData.streams : [];
                 const playDash = Array.isArray(playData?.dash) ? playData.dash : [];
