@@ -2123,6 +2123,10 @@ app.get('/api/sources/:movieId', async (req, res) => {
                         'X-Client-Info': JSON.stringify({timezone: 'Africa/Accra'}),
                         'X-Request-Lang': 'en',
                         'X-Source': '',
+                        // Current MovieBox web clients require this exact marker,
+                        // including its trailing non-breaking space (U+00A0).
+                        // Without it the API silently returns a 23-second preview.
+                        'X-Fetch-Thief1': 'everyday1\u00a0',
                         'X-No-High-Risk-Restrict': '0',
                         'X-Vip-Restrict': '1'
                     },
