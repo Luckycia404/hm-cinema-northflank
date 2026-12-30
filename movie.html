@@ -20,7 +20,7 @@
     <link rel="canonical" href="">
     <meta name="twitter:card" content="summary_large_image">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="/style.css?v=15">
+    <link rel="stylesheet" href="/style.css?v=16">
     <style>
 /* ── Base ─────────────────────────────────────────────── */
 .movie-page { padding-top: 64px; min-height: 100vh; background: #0A0A0F; }
@@ -587,6 +587,31 @@
 /* Native Banner below the movie trailer */
 .movie-native-ad{display:flex;justify-content:center;align-items:flex-start;width:100%;max-width:100%;min-height:90px;margin:24px 0 8px;overflow:hidden;text-align:center}
 .movie-native-ad > div{max-width:100%;width:100%}
+/* Detail-page refinement: balanced spacing and readable actions. */
+.movie-hero-inner { gap: clamp(18px, 3vw, 30px); }
+.movie-info-panel { max-width: 760px; }
+.movie-hero-overview { max-width: 68ch; line-height: 1.65; }
+.movie-meta-chip, .movie-genre-tag { line-height: 1.35; }
+.movie-hero-actions { gap: 10px; margin-top: 16px; }
+.movie-hero-actions .btn-watch-now,
+.movie-hero-actions .btn-wl { min-height: 44px; display:inline-flex; align-items:center; justify-content:center; gap:8px; border-radius:10px; padding:10px 18px; }
+.movie-hero-actions .btn-watch-now { box-shadow:0 5px 18px rgba(229,9,20,.2); }
+.movie-hero-actions .btn-watch-now:hover,
+.movie-hero-actions .btn-wl:hover { transform:translateY(-2px); }
+.movie-tab-nav { scrollbar-width:thin; }
+.movie-tab-nav .tab-nav-btn { min-height:44px; display:inline-flex; align-items:center; white-space:nowrap; }
+.ep-grid { align-items:stretch; }
+.ep-btn { min-height:40px; display:flex; align-items:center; justify-content:center; }
+@media (min-width: 900px) {
+    .movie-hero-inner, .movie-body { max-width:1100px; }
+    .movie-hero-inner { grid-template-columns:160px minmax(0,1fr); }
+    .movie-poster-img, .movie-poster-sk { width:160px; height:240px; }
+}
+@media (max-width: 600px) {
+    .movie-hero-actions { gap:8px; }
+    .movie-hero-actions .btn-watch-now,
+    .movie-hero-actions .btn-wl { min-height:42px; padding:9px 13px; }
+}
 </style>
     <!-- Disabled intrusive pop-under / notification ad: <script src="https://obvioussecretive.com/de/2f/b8/de2fb8a4c3ef9dd70a22e0785ed76341.js"></script> -->
     <!-- Disabled intrusive pop-under / notification ad: <script src="https://obvioussecretive.com/3d/85/79/3d857978d4d9fbe352d78054228cc767.js"></script> -->

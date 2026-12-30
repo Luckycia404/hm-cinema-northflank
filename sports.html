@@ -17,7 +17,7 @@
     <meta property="og:url" content="https://hm-cinema.me/sports">
     <link rel="canonical" href="https://hm-cinema.me/sports">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="/style.css?v=16">
+    <link rel="stylesheet" href="/style.css?v=17">
     <style>
     /* ============================================================
        SPORTS PAGE — FULL OVERRIDE
@@ -500,6 +500,56 @@
     @media (max-width: 768px) {
         .sp-hero { padding: 44px 16px 28px; }
         .sp-content-wrap { padding: 0 12px; }
+    }
+    /* UI polish: contained segmented tabs; no raised arc clipping labels. */
+    .sports-tabs {
+        align-items: stretch !important;
+        gap: 5px !important;
+        padding: 5px !important;
+        margin: 0 0 4px !important;
+        border: 1px solid rgba(29,219,106,.14) !important;
+        border-radius: 13px !important;
+        background: rgba(12,31,20,.78) !important;
+        overflow-x: auto !important;
+        scrollbar-width: none;
+    }
+    .sports-tab {
+        position: static !important;
+        bottom: auto !important;
+        flex: 0 0 auto;
+        min-height: 42px;
+        display: inline-flex !important;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        padding: 10px 17px !important;
+        border: 1px solid transparent !important;
+        border-radius: 9px !important;
+        background: transparent !important;
+        color: rgba(232,245,236,.68) !important;
+        line-height: 1.2;
+        box-sizing: border-box;
+    }
+    .sports-tab:hover {
+        background: rgba(29,219,106,.08) !important;
+        color: #e8f5ec !important;
+    }
+    .sports-tab.active {
+        background: rgba(29,219,106,.16) !important;
+        border-color: rgba(29,219,106,.32) !important;
+        color: var(--sp-lime) !important;
+        box-shadow: inset 0 0 0 1px rgba(29,219,106,.05);
+    }
+    .sports-tab.sports-refresh {
+        margin-left: auto;
+        min-width: 42px;
+        padding: 10px 13px !important;
+    }
+    .sports-grid { align-items: start; }
+    @media (max-width: 560px) {
+        .sports-tabs { gap: 4px !important; }
+        .sports-tab { min-height: 40px; padding: 9px 12px !important; font-size: 12px !important; }
+        .sports-tab.sports-refresh { margin-left: 0; }
     }
     </style>
     <!-- Disabled intrusive pop-under / notification ad: <script src="https://obvioussecretive.com/de/2f/b8/de2fb8a4c3ef9dd70a22e0785ed76341.js"></script> -->

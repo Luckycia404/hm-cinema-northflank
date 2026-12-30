@@ -5647,3 +5647,136 @@ img, video, iframe, canvas, svg {
         margin-right: 1px;
     }
 }
+
+
+/* ============================================================
+   HM CINEMA UI POLISH — responsive cards and consistent controls
+   ============================================================ */
+#homePage #discoverMoreGrid.discover-vertical-feed {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    align-items: start;
+}
+#homePage #discoverMoreGrid.discover-vertical-feed > .movie-card {
+    border-radius: 10px;
+    overflow: hidden;
+    background: rgba(255,255,255,.025);
+    border: 1px solid rgba(255,255,255,.055);
+    transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+}
+#homePage #discoverMoreGrid.discover-vertical-feed .movie-poster {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 2 / 3;
+    object-fit: cover;
+}
+#homePage #discoverMoreGrid.discover-vertical-feed .movie-info {
+    padding: 8px 9px 10px;
+}
+#homePage #discoverMoreGrid.discover-vertical-feed .movie-title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    min-height: 2.5em;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+#homePage #discoverMoreGrid.discover-vertical-feed .movie-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    font-size: 11px;
+}
+#homePage .homepage-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 22px rgba(0,0,0,.28);
+}
+#homePage #discoverMoreGrid.discover-vertical-feed > .movie-card:hover {
+    border-color: rgba(229,9,20,.28);
+}
+@media (min-width: 769px) {
+    #homePage #discoverMoreGrid.discover-vertical-feed {
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        gap: 18px 14px !important;
+    }
+    #homePage .movies-grid.home-horizontal-rail > .movie-card {
+        flex-basis: clamp(142px, 13vw, 174px);
+    }
+}
+@media (min-width: 900px) {
+    #homePage #discoverMoreGrid.discover-vertical-feed {
+        grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    }
+}
+@media (min-width: 1200px) {
+    #homePage #discoverMoreGrid.discover-vertical-feed {
+        grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+        gap: 20px 16px !important;
+    }
+}
+@media (min-width: 1500px) {
+    #homePage #discoverMoreGrid.discover-vertical-feed {
+        grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+    }
+}
+@media (max-width: 768px) {
+    #homePage #discoverMoreGrid.discover-vertical-feed {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        gap: 11px 7px !important;
+    }
+    #homePage #discoverMoreGrid.discover-vertical-feed .movie-info {
+        padding: 7px 6px 8px;
+    }
+    #homePage #discoverMoreGrid.discover-vertical-feed .movie-title {
+        font-size: 11px;
+    }
+}
+
+/* More consistent action controls on detail and watch pages. */
+.movie-hero-actions { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:16px; }
+.movie-hero-actions .btn-watch-now,
+.movie-hero-actions .btn-wl {
+    min-height:44px;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:9px;
+    padding:10px 18px;
+    border-radius:10px;
+    font-weight:750;
+    line-height:1.2;
+    transition:transform .18s ease, background .18s ease, border-color .18s ease;
+}
+.movie-hero-actions .btn-watch-now { box-shadow:0 5px 18px rgba(229,9,20,.2); }
+.movie-hero-actions .btn-watch-now:hover,
+.movie-hero-actions .btn-wl:hover { transform:translateY(-2px); }
+.movie-tab-nav { scrollbar-width:thin; }
+.movie-tab-nav .tab-nav-btn { min-height:44px; display:inline-flex; align-items:center; white-space:nowrap; }
+.season-btn { min-height:42px; }
+.ep-btn { min-height:40px; }
+@media (min-width: 900px) {
+    .movie-hero-inner { max-width:1100px; }
+    .movie-body { max-width:1100px; }
+}
+@media (max-width: 600px) {
+    .movie-hero-actions { gap:8px; }
+    .movie-hero-actions .btn-watch-now,
+    .movie-hero-actions .btn-wl { min-height:42px; padding:9px 13px; }
+}
+
+
+/* Visible keyboard focus without changing the normal resting appearance. */
+.sports-tab:focus-visible,
+.movie-hero-actions a:focus-visible,
+.movie-hero-actions button:focus-visible,
+.movie-tab-nav .tab-nav-btn:focus-visible,
+.season-btn:focus-visible,
+.ep-btn:focus-visible,
+.watch-back:focus-visible,
+.watch-dl-btn:focus-visible,
+.control-btn:focus-visible,
+.quality-btn:focus-visible {
+    outline: 2px solid rgba(255,255,255,.9);
+    outline-offset: 3px;
+}

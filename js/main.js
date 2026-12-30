@@ -1275,7 +1275,7 @@ function displayMovies(movies, gridId, append = false) {
         // This feed must behave like a normal vertically scrolling page grid, never a sideways carousel.
         grid.classList.add('discover-vertical-feed');
         grid.style.setProperty('display', 'grid', 'important');
-        grid.style.setProperty('grid-template-columns', 'repeat(3, minmax(0, 1fr))', 'important');
+        // Responsive column counts are controlled by the page stylesheet.
         grid.style.setProperty('grid-auto-flow', 'row', 'important');
         grid.style.setProperty('overflow-x', 'visible', 'important');
         grid.style.setProperty('overflow-y', 'visible', 'important');
@@ -1333,7 +1333,7 @@ function displayMovies(movies, gridId, append = false) {
     const applyViewAllLayout = () => {
         if (grid.classList.contains('discover-vertical-feed')) {
             grid.style.setProperty('display', 'grid', 'important');
-            grid.style.setProperty('grid-template-columns', 'repeat(3, minmax(0, 1fr))', 'important');
+            // Responsive column counts are controlled by the page stylesheet.
             grid.style.setProperty('grid-auto-flow', 'row', 'important');
             grid.style.setProperty('overflow-x', 'visible', 'important');
             grid.style.setProperty('overflow-y', 'visible', 'important');
@@ -1342,7 +1342,7 @@ function displayMovies(movies, gridId, append = false) {
         }
         if (!grid.classList.contains('view-all-results')) return;
         grid.style.setProperty('display', 'grid', 'important');
-        grid.style.setProperty('grid-template-columns', 'repeat(3, minmax(0, 1fr))', 'important');
+        // Responsive column counts are controlled by the page stylesheet.
         grid.style.setProperty('grid-auto-flow', 'row', 'important');
         grid.style.setProperty('grid-auto-columns', 'auto', 'important');
         grid.style.setProperty('overflow-x', 'visible', 'important');

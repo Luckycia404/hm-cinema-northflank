@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="/icon.png">
     <meta name="theme-color" content="#000000">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="/style.css?v=22">
+    <link rel="stylesheet" href="/style.css?v=23">
     <style>
     *{box-sizing:border-box;margin:0;padding:0}
     body{background:#000;min-height:100vh;font-family:inherit;color:#fff}
@@ -196,9 +196,29 @@
   .hm-watch-display-ad .hm-ad-desktop{display:none}
   .hm-watch-display-ad .hm-ad-mobile{display:inline-flex}
 }
+/* Watch-page chrome polish; player engine and playback controls unchanged. */
+.watch-topbar { min-height:54px; padding:9px clamp(12px,2vw,22px); gap:14px; }
+.watch-back { min-height:36px; border:1px solid rgba(255,255,255,.08); }
+.watch-title { min-width:0; }
+.watch-body { width:100%; max-width:1180px; margin:0 auto; padding:18px clamp(14px,3vw,28px) 44px; }
+.wb-header { padding:14px 16px; border:1px solid rgba(255,255,255,.07); border-radius:12px; background:rgba(255,255,255,.025); }
+.wb-title { font-size:clamp(16px,2vw,20px); }
+.watch-dl-btn { min-height:40px; padding:9px 15px; border-radius:9px; }
+.ep-season-tabs { gap:7px; }
+.ep-season-tab { min-height:36px; display:inline-flex; align-items:center; justify-content:center; }
+.ep-nav-wrap { border:1px solid rgba(255,255,255,.06); }
+.ep-nav-btn { min-height:40px; }
+@media (max-width:600px) {
+    .watch-topbar { gap:8px; padding:8px 10px; }
+    .watch-back { padding:6px 9px; }
+    .watch-body { padding:12px 10px 32px; }
+    .wb-header { padding:12px; }
+    .wb-title-row { align-items:flex-start; }
+}
 </style>
 <style>
 .watch-dl-btn{display:inline-flex;align-items:center;gap:7px;padding:8px 18px;border-radius:8px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:#fff;font-size:14px;font-weight:600;cursor:pointer;transition:background .2s,border-color .2s;white-space:nowrap}
+.watch-dl-btn{min-height:40px;padding:9px 15px;border-radius:9px;}
 .watch-dl-btn:hover{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.3)}
 .dub-option.dub-empty{justify-content:center;color:rgba(255,255,255,.55);cursor:default;text-align:center}
 #dubBtn.unavailable{color:rgba(255,255,255,.45);background:rgba(255,255,255,.05)}
