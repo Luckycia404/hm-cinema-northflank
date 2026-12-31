@@ -2100,6 +2100,79 @@ app.get('/api/onlyflix/doomsday/manifest', async (req, res) => {
     }
 });
 
+app.get('/api/onlyflix/doomsday/download', async (req, res) => {
+    let clientClosed = false;
+    req.on('aborted', () => { clientClosed = true; });
+    res.on('close', () => { if (!res.writableEnded) clientClosed = true; });
+    try {
+        const resolvedResponse = await axios.post(
+            ONLYFLIX_PLAYER_ORIGIN + '/r2/api/resolve',
+            { type: 'r2', id: ONLYFLIX_DOOMSDAY_IMDB_ID, season: 0, episode: 0, index: 0 },
+            { timeout: 20000, headers: { 'Accept': 'application/json', 'Content-Type': 'application/json', 'Referer': 'https://onlyflix.to/avengers-doomsday/' } }
+        );
+        const resolved = resolvedResponse.data || {};
+        const quality = Array.isArray(resolved.qualities)
+            ? resolved.qualities.find(item => Number(item.height) === 1080)
+            : null;
+        const manifestUrl = validateOnlyFlixMediaUrl((quality && quality.url) || resolved.url, ONLYFLIX_PLAYER_ORIGIN);
+        if (resolved.ok !== true || !manifestUrl || !/\.m3u8(?:$|\?)/i.test(manifestUrl.pathname + manifestUrl.search)) {
+            throw new Error('OnlyFlix download playlist unavailable');
+        }
+        const manifestResponse = await axios.get(manifestUrl.toString(), {
+            timeout: 30000, responseType: 'text',
+            headers: { 'Accept': 'application/vnd.apple.mpegurl, application/x-mpegURL, */*', 'Referer': ONLYFLIX_PLAYER_ORIGIN + '/' }
+        });
+        const manifest = String(manifestResponse.data || '');
+        if (!manifest.startsWith('#EXTM3U') || /#EXT-X-KEY\s*:/i.test(manifest) || !/#EXT-X-PLAYLIST-TYPE:VOD/i.test(manifest)) {
+            throw new Error('OnlyFlix did not provide an unencrypted VOD playlist');
+        }
+        const mapMatch = manifest.match(/#EXT-X-MAP:URI="([^"]+)"/i);
+        if (!mapMatch) throw new Error('OnlyFlix playlist is not fragmented MP4');
+        const initUrl = validateOnlyFlixMediaUrl(mapMatch[1], manifestUrl.toString());
+        const segmentUrls = manifest.split(/\r?\n/).map(line => line.trim())
+            .filter(line => line && !line.startsWith('#'))
+            .map(line => validateOnlyFlixMediaUrl(line, manifestUrl.toString()));
+        if (!initUrl || !segmentUrls.length || segmentUrls.some(url => !url)) {
+            throw new Error('OnlyFlix playlist contains unsupported media URLs');
+        }
+
+        res.status(200).set({
+            'Content-Type': 'video/mp4',
+            'Content-Disposition': 'attachment; filename="Avengers-Doomsday-1080p.mp4"',
+            'Cache-Control': 'no-store',
+            'X-Content-Type-Options': 'nosniff'
+        });
+        const fetchPart = async url => {
+            const part = await axios.get(url.toString(), {
+                timeout: 60000, responseType: 'arraybuffer', maxRedirects: 0,
+                headers: { 'Accept': '*/*', 'Referer': ONLYFLIX_PLAYER_ORIGIN + '/' }
+            });
+            if (part.status !== 200 && part.status !== 206) throw new Error('OnlyFlix media segment request failed');
+            return Buffer.from(part.data);
+        };
+        const writePart = async buffer => {
+            if (clientClosed || res.destroyed) throw new Error('Download client disconnected');
+            if (!res.write(buffer)) await new Promise((resolve, reject) => {
+                res.once('drain', resolve);
+                res.once('close', () => reject(new Error('Download client disconnected')));
+            });
+        };
+        await writePart(await fetchPart(initUrl));
+        // Fetch a small batch in parallel, but write in playlist order to keep
+        // the fragmented MP4 byte stream valid without storing the movie on disk.
+        for (let i = 0; i < segmentUrls.length; i += 4) {
+            if (clientClosed || res.destroyed) return;
+            const batch = await Promise.all(segmentUrls.slice(i, i + 4).map(fetchPart));
+            for (const part of batch) await writePart(part);
+        }
+        if (!res.destroyed) res.end();
+    } catch (error) {
+        console.error('[ONLYFLIX DOOMSDAY] Download error:', error.message);
+        if (!res.headersSent) res.status(502).json({ status: 'error', message: 'The Doomsday download could not be prepared. Please try again later.' });
+        else if (!res.destroyed) res.end();
+    }
+});
+
 app.get('/api/onlyflix/doomsday/asset', async (req, res) => {
     const target = validateOnlyFlixMediaUrl(String(req.query.u || ''), ONLYFLIX_PLAYER_ORIGIN);
     if (!target || String(req.query.u || '').length > 4096) {

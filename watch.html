@@ -1751,6 +1751,14 @@ async function initOnlyFlixDoomsday() {
         updateQualityUI(allSources, 0);
         loadStream(source);
         spinner.style.display = 'none';
+        const header = document.getElementById('wbHeader');
+        const downloadButton = document.getElementById('watchDlBtn');
+        if (header) header.style.display = 'block';
+        if (downloadButton) {
+            downloadButton.style.display = '';
+            downloadButton.onclick = startOnlyFlixDoomsdayDownload;
+            downloadButton.disabled = false;
+        }
 
         // Metadata is display-only. Playback remains exclusively on OnlyFlix;
         // no MovieBox source request or fallback is made in this branch.
@@ -2082,6 +2090,12 @@ setupPlayerEnhancements();
 
 init();
 
+
+function startOnlyFlixDoomsdayDownload() {
+    // The server streams the authorized fragmented-MP4 HLS VOD as one MP4
+    // attachment; it does not save a second copy on the HM Cinema VPS.
+    window.location.href = '/api/onlyflix/doomsday/download';
+}
 
 /* == Watch page download == */
 function startWatchDownload() {
