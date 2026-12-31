@@ -25,9 +25,19 @@ app.set('trust proxy', true);
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-const HTML_CACHE = 'no-cache';
-const PUBLIC_HTML_CACHE = 'public, max-age=300, stale-while-revalidate=600';
-const CODE_ASSET_CACHE = 'public, max-age=300, stale-while-revalidate=3600';
+// Do not let browser or CDN caches keep old homepage/catalogue data after a deploy.
+app.use((req, res, next) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+    res.setHeader('CDN-Cache-Control', 'no-store');
+    res.setHeader('Cloudflare-CDN-Cache-Control', 'no-store');
+    res.setHeader('Pragma', 'no-cache');
+    res.setHeader('Expires', '0');
+    next();
+});
+
+const HTML_CACHE = 'no-store';
+const PUBLIC_HTML_CACHE = 'no-store';
+const CODE_ASSET_CACHE = 'no-store';
 const IMAGE_ASSET_CACHE = 'public, max-age=3600, stale-while-revalidate=86400';
 
 function sendFileWithCache(res, filePath, cacheControl = HTML_CACHE) {
@@ -61,7 +71,7 @@ app.use('/api', (req, res, next) => {
     let successPolicy = 'no-store';
     if (req.method === 'GET' || req.method === 'HEAD') {
         if (['/homepage', '/trending', '/hot', '/popular', '/search', '/everyone-search'].some(prefix => p === prefix || p.startsWith(prefix + '/'))) {
-            successPolicy = 'public, max-age=300, stale-while-revalidate=1800, stale-if-error=86400';
+            successPolicy = 'no-store';
         } else if (p.startsWith('/info/')) {
             successPolicy = 'public, max-age=3600, stale-while-revalidate=86400, stale-if-error=604800';
         } else if (p.startsWith('/dubs/')) {
