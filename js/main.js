@@ -888,8 +888,9 @@ addToHistory(movieId, movieTitle, movieThumbnail);
             
             for (const endpoint of endpoints) {
                 try {
-                    console.log(`[RETRY] Trying endpoint: ${endpoint}`);
-                    const response = await fetchAPI(endpoint);
+                    console.log(`[RETRY] Trying endpoint: ${getRotatedEndpoint(endpoint)}`);
+                    const rotatedEndpoint = getRotatedEndpoint(endpoint);
+                    const response = await fetchAPI(rotatedEndpoint);
                     let movies = extractMoviesFromResponse(response);
                     
                     // Specific filtering for Nollywood to ensure only Nigerian movies
@@ -930,21 +931,21 @@ addToHistory(movieId, movieTitle, movieThumbnail);
                 }
             }
             
-            // New Releases is strictly the current calendar year (2026).
+            // New Releases is strictly the current calendar year.
             if (filterByYear && allMovies.length > 0) {
                 const beforeFilter = allMovies.length;
-                const releaseYear = movie => {
+                const releaseYearOf = movie => {
                     const raw = movie.year || movie.releaseDate || movie.release_date || movie.releaseTime || '';
                     const match = String(raw).match(/(?:19|20)\d{2}/);
                     return match ? Number(match[0]) : 0;
                 };
-                allMovies = allMovies.filter(movie => releaseYear(movie) === 2026);
+                allMovies = allMovies.filter(movie => releaseYearOf(movie) === new Date().getFullYear());
                 allMovies.sort((a, b) => {
-                    const dateA = new Date(a.releaseDate || a.release_date || `${releaseYear(a)}-01-01`).getTime() || 0;
-                    const dateB = new Date(b.releaseDate || b.release_date || `${releaseYear(b)}-01-01`).getTime() || 0;
+                    const dateA = new Date(a.releaseDate || a.release_date || `${releaseYearOf(a)}-01-01`).getTime() || 0;
+                    const dateB = new Date(b.releaseDate || b.release_date || `${releaseYearOf(b)}-01-01`).getTime() || 0;
                     return dateB - dateA;
                 });
-                console.log(`[FILTER] Filtered ${sectionName} from ${beforeFilter} to ${allMovies.length} movies (2026 only, newest first)`);
+                console.log(`[FILTER] Filtered ${sectionName} from ${beforeFilter} to ${allMovies.length} movies (${new Date().getFullYear()} only, newest first)`);
             }
             
             console.log(`[DATA] Final result for ${sectionName}: ${allMovies.length} movies`);
@@ -968,7 +969,7 @@ addToHistory(movieId, movieTitle, movieThumbnail);
                 return;
             }
             
-            const moviesToDisplay = allMovies.slice(0, limit);
+            const moviesToDisplay = stableHomeShuffle(allMovies, gridId).slice(0, limit);
             displayMovies(moviesToDisplay, gridId, false);
         }
 
@@ -996,51 +997,74 @@ addToHistory(movieId, movieTitle, movieThumbnail);
             }
         }
 
-        function getDailyCatalogPage() {
-    // The provider's page 0 and page 1 can repeat the same list. This order
-    // avoids repeating the same catalogue page on consecutive days.
-    const pages = [2, 3, 4, 0];
-    return pages[Math.floor(Date.now() / 86400000) % pages.length];
-}
+        // Keep homepage selections stable for six hours, then move to another
+        // provider page. This refreshes the storefront without reshuffling on
+        // every reload or removing any title from the catalogue.
+        function getHomeRotationSlot() {
+            return Math.floor(Date.now() / (6 * 60 * 60 * 1000));
+        }
+        function getHomeRotationPage(offset = 0) {
+            return (getHomeRotationSlot() + offset) % 10;
+        }
+        function getRotatedEndpoint(endpoint) {
+            // Category searches without an explicit page now rotate through
+            // provider pages; explicitly paged endpoints keep their own page.
+            if (!endpoint.startsWith('/api/search/') || /[?&]page=/.test(endpoint)) return endpoint;
+            const separator = endpoint.includes('?') ? '&' : '?';
+            return `${endpoint}${separator}page=${1 + getHomeRotationPage() % 5}`;
+        }
+        function stableHomeShuffle(items, salt = '') {
+            const slot = getHomeRotationSlot();
+            const hash = value => {
+                let h = 2166136261;
+                for (let i = 0; i < value.length; i++) h = Math.imul(h ^ value.charCodeAt(i), 16777619);
+                return h >>> 0;
+            };
+            return [...items].sort((a, b) => {
+                const key = item => String(item.id || item.subjectId || item.title || item.name || '');
+                return hash(`${slot}:${salt}:${key(a)}`) - hash(`${slot}:${salt}:${key(b)}`);
+            });
+        }
 
         async function loadTrending() {
     // Rotate the first homepage rail through five real provider trending pages.
     // The page is stable for the day, so users see a fresh selection daily
     // without randomizing the order on every reload or making extra API calls.
-    const dailyTrendingPage = Math.floor(Date.now() / 86400000) % 5;
+    const dailyTrendingPage = getHomeRotationPage();
     await loadContentWithFallback([
-        `/api/trending?page=${dailyTrendingPage}&perPage=24`,
+        `/api/trending?page=${dailyTrendingPage}&perPage=36`,
         '/api/hot',
         '/api/popular',
         '/api/homepage'
     ], 'trendingGrid', 'trending content', 24);
 }
         async function loadMovies() {
-    const dailyCatalogPage = getDailyCatalogPage();
-    const dailyTrendingPage = Math.floor(Date.now() / 86400000) % 5;
+    const dailyCatalogPage = 1 + (getHomeRotationPage() % 5);
+    const dailyTrendingPage = getHomeRotationPage();
     await loadContentWithFallback([
-        `/api/search/2025?type=1&page=${dailyCatalogPage}&perPage=24`,
-        `/api/search/movie?type=1&page=${dailyCatalogPage}&perPage=24`,
+        `/api/search/movie?type=1&page=${dailyCatalogPage}&perPage=36`,
+        `/api/search/${new Date().getFullYear()}?type=1&page=${dailyCatalogPage}&perPage=24`,
         '/api/homepage',
-        `/api/trending?page=${dailyTrendingPage}&perPage=24`
+        `/api/trending?page=${dailyTrendingPage}&perPage=36`
     ], 'moviesGrid', 'movies', 24);
 }
         async function loadTVSeries() {
-    const dailyCatalogPage = getDailyCatalogPage();
-    const dailyTrendingPage = Math.floor(Date.now() / 86400000) % 5;
+    const dailyCatalogPage = 1 + (getHomeRotationPage() % 5);
+    const dailyTrendingPage = getHomeRotationPage();
     await loadContentWithFallback([
-        `/api/search/2025?type=2&page=${dailyCatalogPage}&perPage=24`,
-        `/api/search/series?type=2&page=${dailyCatalogPage}&perPage=24`,
+        `/api/search/series?type=2&page=${dailyCatalogPage}&perPage=36`,
+        `/api/search/${new Date().getFullYear()}?type=2&page=${dailyCatalogPage}&perPage=24`,
         '/api/homepage',
-        `/api/trending?page=${dailyTrendingPage}&perPage=24`
+        `/api/trending?page=${dailyTrendingPage}&perPage=36`
     ], 'tvGrid', 'TV series', 24);
 }
         async function loadNewReleases() {
-    const dailyCatalogPage = getDailyCatalogPage();
+    const releaseYear = new Date().getFullYear();
+    const releasePage = 1 + (getHomeRotationPage() % 5);
     await loadContentWithFallback([
-        '/api/search/2026?type=1&page=1&perPage=60',
-        '/api/search/2026?type=1&page=2&perPage=60',
-        '/api/trending?page=0&perPage=60'
+        `/api/search/${releaseYear}?type=1&page=${releasePage}&perPage=60`,
+        `/api/search/${releaseYear}?type=1&page=${(releasePage % 5) + 1}&perPage=60`,
+        `/api/trending?page=${getHomeRotationPage()}&perPage=60`
     ], 'newReleasesGrid', 'new releases', 24, true);
 }
         async function loadAnime() {
@@ -1099,7 +1123,7 @@ addToHistory(movieId, movieTitle, movieThumbnail);
         async function loadSciFiMovies() { await loadContentWithFallback(['/api/search/sci-fi?perPage=36', '/api/search/fantasy?perPage=36'], 'scifiGrid', 'sci-fi and fantasy', 18); }
 
         // Mixed, vertically scrolling homepage feed. Deduplicate by provider ID.
-        let discoverMorePage = 0;
+        let discoverMorePage = getHomeRotationPage();
         let discoverMoreLoading = false;
         let discoverMoreSeen = new Set();
         let discoverMoreHasMore = true;
@@ -1108,7 +1132,7 @@ addToHistory(movieId, movieTitle, movieThumbnail);
             discoverMoreLoading = true;
             const grid = document.getElementById('discoverMoreGrid');
             const status = document.getElementById('discoverMoreStatus');
-            if (!append) { discoverMorePage = 0; discoverMoreSeen = new Set(); discoverMoreHasMore = true; grid.innerHTML = ''; }
+            if (!append) { discoverMorePage = getHomeRotationPage(); discoverMoreSeen = new Set(); discoverMoreHasMore = true; grid.innerHTML = ''; }
             // Exclude titles already visible in the horizontal homepage category rails.
             document.querySelectorAll('#homePage .home-horizontal-rail .movie-card[data-movie-id]').forEach(card => discoverMoreSeen.add(card.dataset.movieId));
             status.textContent = 'Loading more titles…';

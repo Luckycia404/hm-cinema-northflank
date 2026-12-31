@@ -1,10 +1,18 @@
     let currentSlide = 0;
     let sliderInterval;
 
-    // Shared trending data promise — fetched once, used by both slider and trending grid
-    const _trendingPromise = fetch('/api/trending?page=0&perPage=24')
+    // Rotate the featured pool every six hours. The chosen page and slide
+    // order remain stable throughout that window, including on page reloads.
+    const _homeRotationSlot = Math.floor(Date.now() / (6 * 60 * 60 * 1000));
+    const _heroPage = _homeRotationSlot % 10;
+    const _trendingPromise = fetch(`/api/trending?page=${_heroPage}&perPage=36`)
         .then(r => r.json())
         .catch(() => null);
+    function _heroHash(value) {
+        let h = 2166136261;
+        for (let i = 0; i < value.length; i++) h = Math.imul(h ^ value.charCodeAt(i), 16777619);
+        return h >>> 0;
+    }
 
     async function initHeroSlider() {
         try {
@@ -24,7 +32,10 @@
                 return;
             }
             
-            const topMovies = movies.slice(0, 5);
+            const topMovies = [...movies].sort((a, b) => {
+                const key = movie => String(movie.id || movie.subjectId || movie.title || movie.name || '');
+                return _heroHash(`${_homeRotationSlot}:${key(a)}`) - _heroHash(`${_homeRotationSlot}:${key(b)}`);
+            }).slice(0, 5);
 
             // Preload the first hero background image before injecting HTML
             if (topMovies[0]) {
