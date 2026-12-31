@@ -44,7 +44,19 @@
             const topMovies = [...safeMovies].sort((a, b) => {
                 const key = movie => String(movie.id || movie.subjectId || movie.title || movie.name || '');
                 return _heroHash(`${_homeRotationSlot}:${key(a)}`) - _heroHash(`${_homeRotationSlot}:${key(b)}`);
-            }).slice(0, 5);
+            }).filter(movie => String(movie.id || movie.subjectId || '') !== '6593797016072372288').slice(0, 4);
+
+            // Keep Avengers: Doomsday pinned in the first hero position while
+            // allowing the remaining featured slides to continue rotating.
+            const doomsdayHero = {
+                id: '6593797016072372288',
+                title: 'Doomsday Avengers',
+                thumbnail: 'https://pbcdnw.aoneroom.com/image/2026/12/18/f9fd4f79cb94fe467da430363c4a6ca0.jpg',
+                releaseDate: '2026-12-04',
+                year: '2026',
+                subjectType: 1
+            };
+            topMovies.unshift(doomsdayHero);
 
             // Preload the first hero background image before injecting HTML
             if (topMovies[0]) {
@@ -65,7 +77,7 @@
                 const title = movie.title || movie.name || 'Unknown Title';
                 const thumbnail = movie.thumbnail || movie.cover?.url || movie.stills?.url || movie.poster || '';
                 const rating = movie.rating || '7.5';
-                const year = movie.year || '2024';
+                const year = movie.year || (movie.releaseDate ? String(movie.releaseDate).slice(0, 4) : '2024');
                 const description = movie.description || movie.introduction || 'Watch the latest trending titles on HM CINEMA in high quality.';
                 const subjectType = movie.subjectType || 1;
                 const safeTitle = title.replace(/'/g, "\\'");
