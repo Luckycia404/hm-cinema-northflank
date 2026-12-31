@@ -450,7 +450,7 @@
 const params   = new URLSearchParams(location.search);
 const movieId  = location.pathname.replace('/watch/','').split('?')[0].split('/')[0] || params.get('id');
 const titleHint = (params.get('title') || '').trim().slice(0, 200);
-const isOnlyFlixDoomsday = /^avengers\s*:?\s*doomsday(?:\s*\(2026\))?$/i.test(titleHint);
+const isOnlyFlixDoomsday = movieId === '6593797016072372288' || /^(?:avengers\s*:?\s*doomsday|doomsday\s+avengers)(?:\s*\(2026\))?$/i.test(titleHint);
 const season   = parseInt(params.get('season'))  || 0;
 const episode  = parseInt(params.get('episode')) || 0;
 
