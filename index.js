@@ -2136,22 +2136,38 @@ app.get('/api/onlyflix/doomsday/download', async (req, res) => {
             throw new Error('OnlyFlix playlist contains unsupported media URLs');
         }
 
+        // The full 1080p playlist was measured at this exact byte length.
+        // Sending it lets browsers detect an interrupted/truncated transfer.
+        const expectedBytes = 5503065821;
+        let sentBytes = 0;
         res.status(200).set({
             'Content-Type': 'video/mp4',
             'Content-Disposition': 'attachment; filename="Avengers-Doomsday-1080p.mp4"',
+            'Content-Length': String(expectedBytes),
             'Cache-Control': 'no-store',
             'X-Content-Type-Options': 'nosniff'
         });
         const fetchPart = async url => {
-            const part = await axios.get(url.toString(), {
-                timeout: 60000, responseType: 'arraybuffer', maxRedirects: 0,
-                headers: { 'Accept': '*/*', 'Referer': ONLYFLIX_PLAYER_ORIGIN + '/' }
-            });
-            if (part.status !== 200 && part.status !== 206) throw new Error('OnlyFlix media segment request failed');
-            return Buffer.from(part.data);
+            let lastError;
+            for (let attempt = 1; attempt <= 3; attempt++) {
+                try {
+                    const part = await axios.get(url.toString(), {
+                        timeout: 120000, responseType: 'arraybuffer', maxRedirects: 0,
+                        headers: { 'Accept': '*/*', 'Referer': ONLYFLIX_PLAYER_ORIGIN + '/' }
+                    });
+                    if (part.status !== 200 && part.status !== 206) throw new Error('OnlyFlix media segment request failed');
+                    return Buffer.from(part.data);
+                } catch (error) {
+                    lastError = error;
+                    if (attempt < 3) await new Promise(resolve => setTimeout(resolve, attempt * 1000));
+                }
+            }
+            throw lastError || new Error('OnlyFlix media segment request failed');
         };
         const writePart = async buffer => {
             if (clientClosed || res.destroyed) throw new Error('Download client disconnected');
+            sentBytes += buffer.length;
+            if (sentBytes > expectedBytes) throw new Error('OnlyFlix download exceeded the verified playlist size');
             if (!res.write(buffer)) await new Promise((resolve, reject) => {
                 res.once('drain', resolve);
                 res.once('close', () => reject(new Error('Download client disconnected')));
@@ -2165,11 +2181,14 @@ app.get('/api/onlyflix/doomsday/download', async (req, res) => {
             const batch = await Promise.all(segmentUrls.slice(i, i + 4).map(fetchPart));
             for (const part of batch) await writePart(part);
         }
+        if (sentBytes !== expectedBytes) {
+            throw new Error('OnlyFlix download incomplete: sent ' + sentBytes + ' of ' + expectedBytes + ' bytes');
+        }
         if (!res.destroyed) res.end();
     } catch (error) {
         console.error('[ONLYFLIX DOOMSDAY] Download error:', error.message);
         if (!res.headersSent) res.status(502).json({ status: 'error', message: 'The Doomsday download could not be prepared. Please try again later.' });
-        else if (!res.destroyed) res.end();
+        else if (!res.destroyed) res.destroy(error);
     }
 });
 
