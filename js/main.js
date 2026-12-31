@@ -926,6 +926,34 @@ addToHistory(movieId, movieTitle, movieThumbnail);
                     const rotatedEndpoint = getRotatedEndpoint(endpoint);
                     const response = await fetchAPI(rotatedEndpoint);
                     let movies = filterHomepageSection(extractMoviesFromResponse(response), gridId);
+
+                    // Romance is a broad provider search with adult titles heavily
+                    // mixed into its first page. Gather several pages, then apply
+                    // the exact same adult + genre checks before rendering.
+                    if (gridId === 'romanceGrid' && /\/api\/search\/romance(?:\?|$)/i.test(endpoint)) {
+                        const pageRequests = [];
+                        for (let page = 2; page <= 5; page++) {
+                            const pageUrl = endpoint + (endpoint.includes('?') ? '&' : '?') + `page=${page}`;
+                            pageRequests.push(fetchAPI(pageUrl));
+                        }
+                        const pageResults = await Promise.allSettled(pageRequests);
+                        for (const result of pageResults) {
+                            if (result.status !== 'fulfilled') {
+                                console.warn('[ROMANCE] An additional provider page could not be loaded:', result.reason?.message || result.reason);
+                                continue;
+                            }
+                            movies.push(...filterHomepageSection(extractMoviesFromResponse(result.value), gridId));
+                        }
+                        const seenRomance = new Set();
+                        movies = movies.filter(movie => {
+                            const key = String(movie.subjectId || movie.id || movie.title || movie.name || '');
+                            if (!key || seenRomance.has(key)) return false;
+                            seenRomance.add(key);
+                            return true;
+                        });
+                        if (typeof stableHomeShuffle === 'function') movies = stableHomeShuffle(movies, 'romance');
+                        console.log(`[ROMANCE] Combined up to 5 provider pages; ${movies.length} safe, matching titles available`);
+                    }
                     
                     // Specific filtering for Nollywood to ensure only Nigerian movies
                     if (gridId === 'nollywoodGrid') {
