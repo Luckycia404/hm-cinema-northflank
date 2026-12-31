@@ -13,6 +13,14 @@
         for (let i = 0; i < value.length; i++) h = Math.imul(h ^ value.charCodeAt(i), 16777619);
         return h >>> 0;
     }
+    function _isAdultHero(movie) {
+        const genreValue = Array.isArray(movie.genre) ? movie.genre.join(',') : (movie.genre || movie.genres || '');
+        const genres = String(genreValue).split(/[,|/]/).map(value => value.trim().toLowerCase());
+        if (movie.isPornographic === true || genres.some(genre => ['adult','erotic','hot','porn','pornographic','hentai','xxx','sexual'].includes(genre))) return true;
+        const title = String(movie.title || movie.name || '').toLowerCase();
+        const description = String(movie.description || movie.introduction || movie.overview || '').toLowerCase();
+        return /\b(porn(?:ography|ographic|star)?|hentai|xxx|erotic|sex(?:ual(?:ly)?| tape| scenes?)?|sexual situations|carnal|rape|rapist|adult film|adult video|sex tape|nude scenes|nudity|milf|horny|seduced|ecchi|harem|lewd|fetish|intercourse|pervert(?:ed)?|breasts?|underwear|f\*?ck(?:ed|ing|s)?|bhabhi)\b/i.test(`${title} ${description}`) || /^sex(?:\s|:|-)/i.test(title) || /\b18\s*\+\b/.test(`${title} ${description}`);
+    }
 
     async function initHeroSlider() {
         try {
@@ -32,7 +40,8 @@
                 return;
             }
             
-            const topMovies = [...movies].sort((a, b) => {
+            const safeMovies = movies.filter(movie => !_isAdultHero(movie));
+            const topMovies = [...safeMovies].sort((a, b) => {
                 const key = movie => String(movie.id || movie.subjectId || movie.title || movie.name || '');
                 return _heroHash(`${_homeRotationSlot}:${key(a)}`) - _heroHash(`${_homeRotationSlot}:${key(b)}`);
             }).slice(0, 5);

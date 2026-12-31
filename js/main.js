@@ -339,7 +339,7 @@ async function loadEnhancedContentForType(type, gridId) {
         try {
             console.log(`[RETRY] Loading from: ${endpoint}`);
             const response = await fetchAPI(endpoint);
-            let movies = extractMoviesFromResponse(response);
+            let movies = filterHomepageSection(extractMoviesFromResponse(response), type === 'adultcontent' ? 'adultcontentGrid' : ({horror:'horrorGrid',anime:'animeGrid',action:'actionGrid',comedy:'comedyGrid',romance:'romanceGrid',adventure:'adventureGrid'}[type] || ''));
             
             // Filter to only 2025-2026 for "new" releases
             if (type === 'new') {
@@ -382,7 +382,7 @@ async function loadEnhancedContentForType(type, gridId) {
             
             try {
                 const searchResponse = await fetchAPI(`/api/search/${term}?perPage=30`);
-                let searchMovies = extractMoviesFromResponse(searchResponse);
+                let searchMovies = filterHomepageSection(extractMoviesFromResponse(searchResponse), type === 'adultcontent' ? 'adultcontentGrid' : ({horror:'horrorGrid',anime:'animeGrid',action:'actionGrid',comedy:'comedyGrid',romance:'romanceGrid',adventure:'adventureGrid'}[type] || ''));
                 
                 // Filter to only 2025-2026 for "new" releases
                 if (type === 'new') {
@@ -836,6 +836,40 @@ addToHistory(movieId, movieTitle, movieThumbnail);
             return movies;
         }
 
+        // Provider genre searches are broad and sometimes return adult titles
+        // mixed into ordinary genres. Keep explicit material out of normal
+        // homepage rails, and require a real genre match for genre-specific rows.
+        function isAdultCatalogItem(movie) {
+            const genreValue = Array.isArray(movie.genre) ? movie.genre.join(',') : (movie.genre || movie.genres || '');
+            const genres = String(genreValue).split(/[,|/]/).map(value => value.trim().toLowerCase()).filter(Boolean);
+            const adultGenres = new Set(['adult', 'erotic', 'hot', 'porn', 'pornographic', 'hentai', 'xxx', 'sexual']);
+            if (movie.isPornographic === true || genres.some(genre => adultGenres.has(genre))) return true;
+            const title = String(movie.title || movie.name || '').toLowerCase();
+            const description = String(movie.description || movie.introduction || movie.overview || '').toLowerCase();
+            const text = `${title} ${description}`;
+            const explicitMarkers = /\b(porn(?:ography|ographic|star)?|hentai|xxx|erotic|sex(?:ual(?:ly)?| tape| scenes?)?|sexual situations|carnal|rape|rapist|adult film|adult video|sex tape|nude scenes|nudity|milf|horny|seduced|ecchi|harem|lewd|fetish|intercourse|pervert(?:ed)?|breasts?|underwear|f\*?ck(?:ed|ing|s)?|bhabhi)\b/i;
+            return explicitMarkers.test(text) || /^sex(?:\s|:|-)/i.test(title) || /\b18\s*\+\b/.test(text);
+        }
+
+        const HOME_GENRE_REQUIREMENTS = {
+            horrorGrid: ['horror'], animeGrid: ['anime', 'animation'],
+            actionGrid: ['action'], comedyGrid: ['comedy'], romanceGrid: ['romance'],
+            adventureGrid: ['adventure'], scifiGrid: ['sci-fi', 'science fiction', 'fantasy']
+        };
+        function filterHomepageSection(movies, gridId) {
+            let filtered = Array.isArray(movies) ? movies : [];
+            if (gridId !== 'adultcontentGrid') filtered = filtered.filter(movie => !isAdultCatalogItem(movie));
+            const required = HOME_GENRE_REQUIREMENTS[gridId];
+            if (required) {
+                filtered = filtered.filter(movie => {
+                    const genreValue = Array.isArray(movie.genre) ? movie.genre.join(',') : (movie.genre || movie.genres || '');
+                    const genres = String(genreValue).toLowerCase().split(/[,|/]/).map(value => value.trim());
+                    return required.some(genre => genres.includes(genre));
+                });
+            }
+            return filtered;
+        }
+
         // Load all content on homepage with sequential loading
         async function loadAllContent() {
             console.log('🏠 Loading all homepage content...');
@@ -891,7 +925,7 @@ addToHistory(movieId, movieTitle, movieThumbnail);
                     console.log(`[RETRY] Trying endpoint: ${getRotatedEndpoint(endpoint)}`);
                     const rotatedEndpoint = getRotatedEndpoint(endpoint);
                     const response = await fetchAPI(rotatedEndpoint);
-                    let movies = extractMoviesFromResponse(response);
+                    let movies = filterHomepageSection(extractMoviesFromResponse(response), gridId);
                     
                     // Specific filtering for Nollywood to ensure only Nigerian movies
                     if (gridId === 'nollywoodGrid') {
@@ -1010,6 +1044,9 @@ addToHistory(movieId, movieTitle, movieThumbnail);
             // Category searches without an explicit page now rotate through
             // provider pages; explicitly paged endpoints keep their own page.
             if (!endpoint.startsWith('/api/search/') || /[?&]page=/.test(endpoint)) return endpoint;
+            // Keep small genre-specific provider result sets on their first
+            // populated page; rotating these to empty pages would blank rows.
+            if (/\/api\/search\/(horror|anime|animated|action|comedy|romance|sci-fi|fantasy|adventure)(?:%20|[?])/i.test(endpoint)) return endpoint;
             const separator = endpoint.includes('?') ? '&' : '?';
             return `${endpoint}${separator}page=${1 + getHomeRotationPage() % 5}`;
         }
@@ -1071,8 +1108,7 @@ addToHistory(movieId, movieTitle, movieThumbnail);
     await loadContentWithFallback([
         '/api/search/anime?perPage=24',
         '/api/search/animated?perPage=24',
-        '/api/search/anime%20english%20dubbed?perPage=24',
-        '/api/trending?page=0&perPage=24'
+        '/api/search/anime%20english%20dubbed?perPage=24'
     ], 'animeGrid', 'anime', 24); 
 }
         async function loadNollywood() {
@@ -1138,7 +1174,7 @@ addToHistory(movieId, movieTitle, movieThumbnail);
             status.textContent = 'Loading more titles…';
             try {
                 const response = await fetchAPI(`/api/trending?page=${discoverMorePage}&perPage=36`);
-                const incoming = extractMoviesFromResponse(response);
+                const incoming = filterHomepageSection(extractMoviesFromResponse(response), 'discoverMoreGrid');
                 const unique = incoming.filter(movie => {
                     const id = String(movie.id || movie.subjectId || movie.title || movie.name || '');
                     if (!id || discoverMoreSeen.has(id)) return false;
@@ -1234,7 +1270,7 @@ addToHistory(movieId, movieTitle, movieThumbnail);
                     if (allMovies.length > 0) break;
                     try {
                         const response = await fetchAPI(endpoint);
-                        allMovies = extractMoviesFromResponse(response);
+                        allMovies = filterHomepageSection(extractMoviesFromResponse(response), type === 'adultcontent' ? 'adultcontentGrid' : ({horror:'horrorGrid',anime:'animeGrid',action:'actionGrid',comedy:'comedyGrid',romance:'romanceGrid',adventure:'adventureGrid'}[type] || ''));
                         if (allMovies.length > 0) {
                             console.log(`[SUCCESS] Loaded ${allMovies.length} movies from ${endpoint} for ${type}`);
                             break;
@@ -1277,6 +1313,10 @@ function displayMovies(movies, gridId, append = false) {
         console.error('[ERROR] Grid element not found:', gridId);
         return;
     }
+
+    // Final safety net: no homepage rail may render adult-tagged titles,
+    // and genre rails must contain an actual matching provider genre.
+    if (grid.closest('#homePage')) movies = filterHomepageSection(movies, gridId);
 
     if (!movies || movies.length === 0) {
         if (!append) {
