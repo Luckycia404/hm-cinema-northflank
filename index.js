@@ -2037,6 +2037,102 @@ app.get('/api/info/:movieId', async (req, res) => {
 
 
 
+// OnlyFlix is an explicit, title-scoped source for Avengers: Doomsday only.
+// The resolver is called server-side; its short-lived HLS URL is never embedded
+// in the page. The proxy below is deliberately restricted to this title's media
+// path on the known OnlyFlix video host (not a general-purpose URL proxy).
+const ONLYFLIX_DOOMSDAY_IMDB_ID = 'tt21357150';
+const ONLYFLIX_PLAYER_ORIGIN = 'https://player.vpn84.xyz';
+const ONLYFLIX_VIDEO_HOST = 'v.vpn84.xyz';
+
+function validateOnlyFlixMediaUrl(rawUrl, baseUrl) {
+    let target;
+    try { target = new URL(rawUrl, baseUrl); } catch (_) { return null; }
+    if (target.protocol !== 'https:' || target.hostname !== ONLYFLIX_VIDEO_HOST ||
+        target.port || !target.pathname.startsWith('/' + ONLYFLIX_DOOMSDAY_IMDB_ID + '/')) return null;
+    for (const key of target.searchParams.keys()) {
+        if (key !== 'b') return null;
+    }
+    return target;
+}
+
+app.get('/api/onlyflix/doomsday/manifest', async (req, res) => {
+    try {
+        const resolvedResponse = await axios.post(
+            ONLYFLIX_PLAYER_ORIGIN + '/r2/api/resolve',
+            { type: 'r2', id: ONLYFLIX_DOOMSDAY_IMDB_ID, season: 0, episode: 0, index: 0 },
+            { timeout: 20000, headers: { 'Accept': 'application/json', 'Content-Type': 'application/json', 'Referer': 'https://onlyflix.to/avengers-doomsday/' } }
+        );
+        const resolved = resolvedResponse.data || {};
+        if (resolved.ok !== true) throw new Error('OnlyFlix did not return a playable source');
+        const quality = Array.isArray(resolved.qualities)
+            ? resolved.qualities.find(item => Number(item.height) === 1080)
+            : null;
+        const upstreamManifest = validateOnlyFlixMediaUrl((quality && quality.url) || resolved.url, ONLYFLIX_PLAYER_ORIGIN);
+        if (!upstreamManifest || !/\.m3u8(?:$|\?)/i.test(upstreamManifest.pathname + upstreamManifest.search)) {
+            throw new Error('OnlyFlix 1080p HLS manifest is unavailable');
+        }
+
+        const manifestResponse = await axios.get(upstreamManifest.toString(), {
+            timeout: 25000, responseType: 'text',
+            headers: { 'Accept': 'application/vnd.apple.mpegurl, application/x-mpegURL, */*', 'Referer': ONLYFLIX_PLAYER_ORIGIN + '/' }
+        });
+        const manifest = String(manifestResponse.data || '');
+        if (!manifest.startsWith('#EXTM3U')) throw new Error('OnlyFlix returned an invalid HLS manifest');
+        const toProxy = value => {
+            const target = validateOnlyFlixMediaUrl(value, upstreamManifest.toString());
+            if (!target) throw new Error('OnlyFlix manifest contains an unsupported media URL');
+            return '/api/onlyflix/doomsday/asset?u=' + encodeURIComponent(target.toString());
+        };
+        const rewritten = manifest
+            .replace(/URI="([^"]+)"/g, (_match, uri) => 'URI="' + toProxy(uri) + '"')
+            .split(/\r?\n/)
+            .map(line => {
+                const trimmed = line.trim();
+                return trimmed && !trimmed.startsWith('#') ? toProxy(trimmed) : line;
+            }).join('\n');
+
+        res.set({ 'Content-Type': 'application/vnd.apple.mpegurl; charset=utf-8', 'Cache-Control': 'no-store' });
+        res.status(200).send(rewritten);
+    } catch (error) {
+        console.error('[ONLYFLIX DOOMSDAY] Manifest error:', error.message);
+        if (!res.headersSent) res.status(502).json({ status: 'error', message: 'The Doomsday stream is temporarily unavailable.' });
+    }
+});
+
+app.get('/api/onlyflix/doomsday/asset', async (req, res) => {
+    const target = validateOnlyFlixMediaUrl(String(req.query.u || ''), ONLYFLIX_PLAYER_ORIGIN);
+    if (!target || String(req.query.u || '').length > 4096) {
+        return res.status(400).json({ status: 'error', message: 'Invalid OnlyFlix media resource.' });
+    }
+    try {
+        const headers = { 'Accept': '*/*', 'Referer': ONLYFLIX_PLAYER_ORIGIN + '/' };
+        if (req.headers.range) headers.Range = req.headers.range;
+        const upstream = await axios.get(target.toString(), {
+            timeout: 30000, responseType: 'stream', headers, maxRedirects: 0,
+            validateStatus: status => status === 200 || status === 206
+        });
+        const responseHeaders = {
+            'Content-Type': upstream.headers['content-type'] || 'video/mp4',
+            'Accept-Ranges': upstream.headers['accept-ranges'] || 'bytes',
+            'Cache-Control': 'no-store'
+        };
+        for (const header of ['content-length', 'content-range']) {
+            if (upstream.headers[header]) responseHeaders[header === 'content-length' ? 'Content-Length' : 'Content-Range'] = upstream.headers[header];
+        }
+        res.status(upstream.status).set(responseHeaders);
+        upstream.data.on('error', error => {
+            console.error('[ONLYFLIX DOOMSDAY] Media stream error:', error.message);
+            if (!res.headersSent) res.status(502).end(); else res.end();
+        });
+        upstream.data.pipe(res);
+        res.on('close', () => { if (!upstream.data.destroyed) upstream.data.destroy(); });
+    } catch (error) {
+        console.error('[ONLYFLIX DOOMSDAY] Media proxy error:', error.message);
+        if (!res.headersSent) res.status(502).json({ status: 'error', message: 'The Doomsday video segment could not be loaded.' });
+    }
+});
+
 // Get streaming sources/download links
 app.get('/api/sources/:movieId', async (req, res) => {
     try {

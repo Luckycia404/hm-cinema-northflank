@@ -450,6 +450,7 @@
 const params   = new URLSearchParams(location.search);
 const movieId  = location.pathname.replace('/watch/','').split('?')[0].split('/')[0] || params.get('id');
 const titleHint = (params.get('title') || '').trim().slice(0, 200);
+const isOnlyFlixDoomsday = /^avengers\s*:?\s*doomsday(?:\s*\(2026\))?$/i.test(titleHint);
 const season   = parseInt(params.get('season'))  || 0;
 const episode  = parseInt(params.get('episode')) || 0;
 
@@ -789,12 +790,13 @@ function loadStream(src, options = {}) {
     }
 
     if (Hls.isSupported() && (url.includes('.m3u8')||src.format==='m3u8')) {
-        hls = new Hls({ enableWorker:true, lowLatencyMode:false });
+        hls = new Hls({ enableWorker:true, lowLatencyMode:false, startPosition: src.onlyFlix ? (Number(src.startPosition) || 0) : -1 });
         hls.loadSource(url);
         hls.attachMedia(video);
         hls.on(Hls.Events.MANIFEST_PARSED, ()=>{ video.play().catch(()=>{}); });
         hls.on(Hls.Events.ERROR, (e,d)=>{ if(d.fatal) handleVideoError(); });
     } else if (video.canPlayType('application/vnd.apple.mpegurl') && url.includes('.m3u8')) {
+        if (src.onlyFlix) video.addEventListener('loadedmetadata', () => { video.currentTime = Number(src.startPosition) || 0; }, { once:true });
         video.src=url; video.play().catch(()=>{});
     } else {
         video.src=url; video.play().catch(()=>{});
@@ -807,6 +809,10 @@ async function handleVideoError() {
     try {
         const src = video.src || '';
         const failedSource = video._hmPlaybackSource || allSources[currentSrcIdx];
+        if (failedSource && failedSource.onlyFlix) {
+            showError('The Doomsday stream is temporarily unavailable. Please try again later.');
+            return;
+        }
 
         // Refresh an expired signed URL only once per selected source.
         if (isUrlExpired(src) && currentMovieId && recoveryAttempts < 1) {
@@ -1723,9 +1729,61 @@ function showError(msg) {
     document.getElementById('watchError').style.display='block';
 }
 
+// ── Dedicated OnlyFlix source: Avengers: Doomsday only ────────────────────────
+async function initOnlyFlixDoomsday() {
+    if (!movieId) { showError('Invalid movie.'); return; }
+    document.getElementById('backBtn').href = '/movie/' + movieId;
+    document.getElementById('errorBackBtn').href = '/movie/' + movieId;
+    document.getElementById('watchTitle').textContent = 'Avengers: Doomsday';
+    document.getElementById('wbTitle').textContent = 'Avengers: Doomsday';
+    document.title = 'Avengers: Doomsday - HM CINEMA';
+    window._watchTitle = 'Avengers: Doomsday';
+    spinner.style.display = 'block';
+    try {
+        const source = {
+            format: 'm3u8', quality: '1080p', label: '1080p',
+            directUrl: '/api/onlyflix/doomsday/manifest',
+            streamUrl: '/api/onlyflix/doomsday/manifest',
+            onlyFlix: true, startPosition: 10
+        };
+        allSources = [source];
+        currentSrcIdx = 0;
+        updateQualityUI(allSources, 0);
+        loadStream(source);
+        spinner.style.display = 'none';
+
+        // Metadata is display-only. Playback remains exclusively on OnlyFlix;
+        // no MovieBox source request or fallback is made in this branch.
+        try {
+            const info = await fetchAPI('/api/info/' + encodeURIComponent(movieId));
+            const subject = info && info.data && info.data.subject;
+            if (subject) {
+                const poster = (subject.cover && subject.cover.url) || subject.thumbnail || '';
+                if (poster) { video.poster = poster; video.setAttribute('poster', poster); }
+                const meta = document.getElementById('wbMeta');
+                if (meta) {
+                    const bits = [];
+                    if (subject.releaseDate || subject.year) bits.push(String(subject.releaseDate || subject.year).slice(0, 4));
+                    if (subject.score || subject.rating) bits.push('★ ' + String(subject.score || subject.rating).slice(0, 3));
+                    meta.textContent = bits.join(' • ');
+                }
+            }
+        } catch (metadataError) {
+            console.warn('[ONLYFLIX DOOMSDAY] Display metadata unavailable:', metadataError.message);
+        }
+    } catch (error) {
+        console.error('[ONLYFLIX DOOMSDAY] Startup failed:', error.message);
+        showError('The Doomsday stream is temporarily unavailable. Please try again later.');
+    }
+}
+
 // ── Main init ─────────────────────────────────────────────────────────────────
 async function init() {
     if (!movieId){ showError('Invalid movie.'); return; }
+    if (isOnlyFlixDoomsday && season === 0 && episode === 0) {
+        await initOnlyFlixDoomsday();
+        return;
+    }
     document.getElementById('backBtn').href='/movie/'+movieId;
     document.getElementById('errorBackBtn').href='/movie/'+movieId;
     spinner.style.display='block';
