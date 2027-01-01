@@ -1562,7 +1562,23 @@ app.get('/sitemap.xml', async (req, res) => {
         // Falls back to the live dynamic sitemap so the route never breaks.
         const _prebuilt = sitemapBuilder.getSitemapOutputPath();
         if (require('fs').existsSync(_prebuilt)) {
-            return res.type('application/xml').sendFile(_prebuilt);
+            // A persistent volume can retain a sitemap from an earlier deploy.
+            // Merge any newly added canonical landing pages into the response
+            // immediately instead of waiting for the next scheduled crawl.
+            let _xml = require('fs').readFileSync(_prebuilt, 'utf8');
+            const _root = seo.baseUrl(req);
+            const _staticPaths = ['/', '/sports', ...Object.keys(seoLanding.PAGES)];
+            const _missing = _staticPaths.filter(_path => !_xml.includes(`<loc>${_root}${_path === '/' ? '/' : _path}</loc>`));
+            if (_missing.length) {
+                const _today = new Date().toISOString().slice(0, 10);
+                const _extra = _missing.map(_path => {
+                    const _priority = _path === '/' ? '1.0' : (_path === '/sports' ? '0.8' : '0.8');
+                    const _changefreq = _path === '/' ? 'daily' : (_path === '/sports' ? 'hourly' : 'weekly');
+                    return `  <url>\n    <loc>${_root}${_path}</loc>\n    <lastmod>${_today}</lastmod>\n    <priority>${_priority}</priority>\n    <changefreq>${_changefreq}</changefreq>\n  </url>`;
+                }).join('\n');
+                _xml = _xml.replace('</urlset>', _extra + '\n</urlset>');
+            }
+            return res.type('application/xml').send(_xml);
         }
         const xml = await seo.buildSitemapXml(req);
         res.type('application/xml').send(xml);

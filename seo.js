@@ -512,8 +512,12 @@ async function buildSitemapXml(req) {
     const urls = [
         { loc: `${root}/`, priority: '1.0', changefreq: 'daily' },
         { loc: `${root}/sports`, priority: '0.8', changefreq: 'hourly' },
-        ...['/watch-movies-online', '/latest-movies-online', '/free-movies-online', '/moviebox-alternatives', '/free-tv-series-online']
-            .map(landingPath => ({ loc: `${root}${landingPath}`, priority: '0.8', changefreq: 'weekly' })),
+        ...[
+            '/watch-movies-online', '/latest-movies-online', '/free-movies-online', '/moviebox-alternatives', '/free-tv-series-online',
+            '/action-movies-online', '/comedy-movies-online', '/horror-movies-online', '/thriller-movies-online',
+            '/romance-movies-online', '/drama-movies-online', '/crime-movies-online', '/sci-fi-movies-online',
+            '/popular-movies-online', '/popular-tv-series-online', '/latest-tv-series-online',
+        ].map(landingPath => ({ loc: `${root}${landingPath}`, priority: '0.8', changefreq: 'weekly' })),
     ];
 
     const _today = new Date().toISOString().slice(0, 10);
