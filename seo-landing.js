@@ -75,7 +75,7 @@ const PAGES = {
 PAGES['/free-movies-online'] = {
   catalogue: 'movies-and-series',
   title: 'Free Movie Sites & Movies Online | HM CINEMA',
-  description: 'Looking for free movie sites? Browse HM CINEMA's film catalogue, explore genres and check each title's current viewing options.',
+  description: 'Looking for free movie sites? Browse the HM CINEMA film catalogue, explore genres and check current viewing options for each title.',
   h1: 'Free Movies Online',
   intro: 'Explore movies listed in the HM CINEMA catalogue. Browse the current selection, compare release years and genres, and open each title page to check its current viewing options and availability.',
   sections: [
