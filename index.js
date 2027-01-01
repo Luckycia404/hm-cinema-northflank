@@ -1595,6 +1595,11 @@ app.get('/sitemap.xml', async (req, res) => {
     }
 });
 
+app.get('/438e2f8a2e114b1b80f1d335b34b6072.txt', (req, res) => {
+    res.set('Cache-Control', 'public, max-age=3600');
+    res.type('text/plain').sendFile(path.join(__dirname, '438e2f8a2e114b1b80f1d335b34b6072.txt'));
+});
+
 app.get('/robots.txt', (req, res) => {
     const robots = `User-agent: *\nAllow: /\n\nSitemap: ${seo.baseUrl(req)}/sitemap.xml\n`;
     res.set('Cache-Control', HTML_CACHE);
