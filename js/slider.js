@@ -1,3 +1,12 @@
+    function optimizeHeroImage(url) {
+        try {
+            const parsed = new URL(String(url || ''), window.location.href);
+            if (parsed.protocol !== 'https:' || parsed.hostname !== 'pbcdnw.aoneroom.com' || !parsed.pathname.startsWith('/image/')) return String(url || '');
+            if (!parsed.searchParams.has('x-oss-process')) parsed.searchParams.set('x-oss-process', 'image/resize,w_1280/format,webp/quality,q_75');
+            return parsed.toString();
+        } catch (_) { return String(url || ''); }
+    }
+
     let currentSlide = 0;
     let sliderInterval;
 
@@ -60,7 +69,7 @@
 
             // Preload the first hero background image before injecting HTML
             if (topMovies[0]) {
-                const firstImg = topMovies[0].thumbnail || topMovies[0].cover?.url || topMovies[0].stills?.url || topMovies[0].poster || '';
+                const firstImg = optimizeHeroImage(topMovies[0].thumbnail || topMovies[0].cover?.url || topMovies[0].stills?.url || topMovies[0].poster || '');
                 if (firstImg) {
                     const preloader = new Image();
                     preloader.fetchPriority = 'high';
@@ -75,7 +84,7 @@
             slider.innerHTML = topMovies.map((movie, index) => {
                 const movieId = movie.id || movie.subjectId || '';
                 const title = movie.title || movie.name || 'Unknown Title';
-                const thumbnail = movie.thumbnail || movie.cover?.url || movie.stills?.url || movie.poster || '';
+                const thumbnail = optimizeHeroImage(movie.thumbnail || movie.cover?.url || movie.stills?.url || movie.poster || '');
                 const rating = movie.rating || '7.5';
                 const year = movie.year || (movie.releaseDate ? String(movie.releaseDate).slice(0, 4) : '2024');
                 const description = movie.description || movie.introduction || 'Watch the latest trending titles on HM CINEMA in high quality.';

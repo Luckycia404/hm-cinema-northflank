@@ -174,10 +174,23 @@ PAGES['/latest-tv-series-online'] = {
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
+function optimizeCatalogueImage(url, width = 360) {
+  const original = String(url || '');
+  try {
+    const parsed = new URL(original);
+    if (parsed.protocol !== 'https:' || parsed.hostname !== 'pbcdnw.aoneroom.com' || !parsed.pathname.startsWith('/image/')) return original;
+    if (!parsed.searchParams.has('x-oss-process')) {
+      const safeWidth = Math.max(160, Math.min(1600, Math.round(Number(width) || 360)));
+      parsed.searchParams.set('x-oss-process', `image/resize,w_${safeWidth}/format,webp/quality,q_75`);
+    }
+    return parsed.toString();
+  } catch (_) { return original; }
+}
+
 function renderCard(item) {
   const title = escapeHtml(item.title || 'Untitled');
   const href = escapeHtml(item.url || '#');
-  const poster = /^https:\/\//i.test(String(item.poster || '')) ? escapeHtml(item.poster) : '';
+  const poster = /^https:\/\//i.test(String(item.poster || '')) ? escapeHtml(optimizeCatalogueImage(item.poster, 360)) : '';
   const releaseDate = String(item.releaseDate || '');
   const parsedDate = /^\d{4}-\d{2}-\d{2}$/.test(releaseDate) ? new Date(`${releaseDate}T00:00:00Z`) : new Date(releaseDate);
   const releaseLabel = releaseDate && Number.isFinite(parsedDate.getTime())

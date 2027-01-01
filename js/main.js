@@ -1,3 +1,15 @@
+function hmOptimizeCatalogueImage(url, width = 360) {
+    try {
+        const parsed = new URL(String(url || ''), window.location.href);
+        if (parsed.protocol !== 'https:' || parsed.hostname !== 'pbcdnw.aoneroom.com' || !parsed.pathname.startsWith('/image/')) return String(url || '');
+        if (!parsed.searchParams.has('x-oss-process')) {
+            const safeWidth = Math.max(160, Math.min(1600, Math.round(Number(width) || 360)));
+            parsed.searchParams.set('x-oss-process', `image/resize,w_${safeWidth}/format,webp/quality,q_75`);
+        }
+        return parsed.toString();
+    } catch (_) { return String(url || ''); }
+}
+
 // Global state
 let currentMovies = [];
 let currentMovieId = '';
@@ -1397,7 +1409,7 @@ function displayMovies(movies, gridId, append = false) {
         const title = movie.title || movie.name || 'Unknown Title';
         const year = movie.year || '';
         const rating = movie.rating || '7.5';
-        const thumbnail = movie.thumbnail || movie.cover?.url || movie.stills?.url || movie.poster || 'https://via.placeholder.com/300x450/333/666?text=Loading...';
+        const thumbnail = hmOptimizeCatalogueImage(movie.thumbnail || movie.cover?.url || movie.stills?.url || movie.poster || 'https://via.placeholder.com/300x450/333/666?text=Loading...', 360);
         const subjectType = movie.subjectType || 1;
         const urlType = subjectType === 2 ? 'tv' : 'movie';
         const safeTitle = title.replace(/'/g, "\\'");

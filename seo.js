@@ -211,6 +211,21 @@ async function fetchCatalogCached() {
 }
 
 // ---------- title / description builders ------------------------------------
+function optimizeCatalogueImage(url, width = 640) {
+    const original = String(url || '');
+    try {
+        const parsed = new URL(original);
+        if (parsed.protocol !== 'https:' || parsed.hostname !== 'pbcdnw.aoneroom.com' || !parsed.pathname.startsWith('/image/')) return original;
+        if (!parsed.searchParams.has('x-oss-process')) {
+            const safeWidth = Math.max(160, Math.min(1600, Math.round(Number(width) || 640)));
+            parsed.searchParams.set('x-oss-process', `image/resize,w_${safeWidth}/format,webp/quality,q_75`);
+        }
+        return parsed.toString();
+    } catch (_) {
+        return original;
+    }
+}
+
 function extractReleaseYear(subject) {
     for (const value of [subject.releaseYear, subject.releaseDate, subject.year]) {
         const match = String(value == null ? '' : value).match(/\b(19|20)\d{2}\b/);
@@ -252,7 +267,7 @@ function buildPageDescription(subject, isMusic = false) {
 function buildJsonLd(subject, canonicalUrl, isTv, isMusic = false) {
     const title = subject.title || 'Untitled';
     const desc = buildPageDescription(subject, isMusic);
-    const poster = subject.cover && subject.cover.url ? subject.cover.url : (subject.thumbnail || '');
+    const poster = optimizeCatalogueImage(subject.cover && subject.cover.url ? subject.cover.url : (subject.thumbnail || ''), 640);
     const releaseDate = subject.releaseDate || undefined;
     const releaseYear = extractReleaseYear(subject);
     const genre = subject.genre ? subject.genre.split(',').map(s => s.trim()).filter(Boolean) : undefined;
@@ -327,13 +342,14 @@ function pickSocialImage(subject) {
     if (subject.thumbnail) {
         candidates.push({ url: subject.thumbnail, width: 0, height: 0 });
     }
-    return candidates[0] || { url: '', width: 0, height: 0 };
+    const best = candidates[0] || { url: '', width: 0, height: 0 };
+    return { ...best, url: optimizeCatalogueImage(best.url, 1280) };
 }
 
 function buildServerHero(subject, isTv, canonicalUrl, isMusic = false) {
     const title = subject.title || 'Untitled';
     const desc = buildPageDescription(subject, isMusic);
-    const poster = (subject.cover && subject.cover.url) || subject.thumbnail || '';
+    const poster = optimizeCatalogueImage((subject.cover && subject.cover.url) || subject.thumbnail || '', 640);
     const year = String(subject.releaseYear || subject.releaseDate || subject.year || '').match(/\b(19|20)\d{2}\b/)?.[0] || '';
     const rating = subject.imdbRatingValue || subject.score || subject.rating || '';
     const country = subject.countryName || subject.country || '';
@@ -400,7 +416,7 @@ function renderSeoHtml({ template, subject, stars, isTv, isMusic = false, canoni
 
     const title = buildPageTitle(subject, isTv, isMusic);
     const desc = buildPageDescription(subject, isMusic);
-    const poster = (subject.cover && subject.cover.url) || subject.thumbnail || '';
+    const poster = optimizeCatalogueImage((subject.cover && subject.cover.url) || subject.thumbnail || '', 1280);
     const social = pickSocialImage(subject);
     const ldJson = jsonLdSafe(buildJsonLd(subject, canonicalUrl, isTv, isMusic));
     const breadcrumbJson = jsonLdSafe(buildBreadcrumbJsonLd(subject, canonicalUrl, isTv, isMusic));
@@ -559,6 +575,7 @@ module.exports = {
     fetchMovieCached,
     renderSeoHtml,
     buildSitemapXml,
+    optimizeCatalogueImage,
     // exposed for tests / debugging
     _internal: { buildJsonLd, buildPageTitle, buildPageDescription, extractReleaseYear },
 };

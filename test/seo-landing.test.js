@@ -17,3 +17,11 @@ test('free movies landing page has canonical metadata and useful content', () =>
     assert.match(html, /Is HM CINEMA a free movie site\?/);
     assert.match(html, /application\/ld\+json/);
 });
+
+test('catalogue poster images are resized and converted to WebP on the supported CDN', () => {
+    const seo = require('../seo');
+    const source = 'https://pbcdnw.aoneroom.com/image/2026/12/18/poster.jpg';
+    const optimized = seo.optimizeCatalogueImage(source, 640);
+    assert.match(optimized, /x-oss-process=image%2Fresize%2Cw_640%2Fformat%2Cwebp%2Fquality%2Cq_75/);
+    assert.equal(seo.optimizeCatalogueImage('https://example.com/poster.jpg', 640), 'https://example.com/poster.jpg');
+});

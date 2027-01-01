@@ -1524,7 +1524,7 @@ app.get('/watch/:id', async (req, res) => {
         const esc = value => String(value == null ? '' : value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
         const title = subject.title;
         const description = String(subject.description || ('Watch ' + title + ' on HM CINEMA.')).replace(/\s+/g, ' ').trim().slice(0, 300);
-        const poster = (subject.cover && subject.cover.url) || subject.thumbnail || '';
+        const poster = seo.optimizeCatalogueImage((subject.cover && subject.cover.url) || subject.thumbnail || '', 1280);
         // Playback URLs are noindex and consolidate their canonical signal on
         // the movie/series detail page, which is the page we want indexed.
         const detailPath = seo.urlFor(subject);
