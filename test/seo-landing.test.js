@@ -43,3 +43,12 @@ test('server-rendered movie pages include unique facts, cast and genre links', (
     assert.match(html, /Actor One, Actor Two/);
     assert.match(html, /href="\/action-movies-online"/);
 });
+
+test('long movie and series titles are shortened without dropping the title', () => {
+    const seo = require('../seo');
+    for (const title of ['One Piece [netflix]', 'The Summer I Turned Pretty']) {
+        const value = seo._internal.buildPageTitle({ title, releaseYear: 2023 }, true);
+        assert.ok(value.length <= 60, `${value} should fit the search title limit`);
+        assert.ok(value.includes(title));
+    }
+});

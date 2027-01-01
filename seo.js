@@ -239,7 +239,13 @@ function buildPageTitle(subject, isTv, isMusic = false) {
     const yr = extractReleaseYear(subject);
     const yrPart = yr ? ` (${yr})` : '';
     if (isMusic) return `Listen to ${title}${yrPart} - HM CINEMA`;
-    return `Watch ${title}${yrPart} Online Free in HD - HM CINEMA`;
+    const candidates = [
+        `Watch ${title}${yrPart} Online Free in HD - HM CINEMA`,
+        `Watch ${title}${yrPart} Online Free - HM CINEMA`,
+        `Watch ${title}${yrPart} - HM CINEMA`,
+        `Watch ${title} - HM CINEMA`,
+    ];
+    return candidates.find(candidate => candidate.length <= 60) || candidates[candidates.length - 1];
 }
 
 function buildPageDescription(subject, isMusic = false) {
@@ -392,6 +398,7 @@ function buildServerHero(subject, isTv, canonicalUrl, isMusic = false) {
     const castHtml = cast.length
         ? `<section class="seo-cast" aria-label="Cast" style="margin-top:12px"><h2 style="font-size:15px;margin:0 0 5px;color:#fff">Cast</h2><p style="color:#b8b8c5;font-size:13px;line-height:1.7;margin:0">${cast.map(escText).join(', ')}</p></section>`
         : '';
+    const seriesGuideHtml = isTv ? `<section class="seo-series-guide" aria-label="Series information" style="margin-top:18px;max-width:780px"><h2 style="font-size:17px;color:#fff;margin:0 0 8px">About this series</h2><p style="color:#c4c4cf;font-size:14px;line-height:1.7;margin:0 0 8px">Use the title, release year, country and genre details above to confirm that this is the correct series, especially when a show has similarly named regional or streaming editions.</p><p style="color:#c4c4cf;font-size:14px;line-height:1.7;margin:0 0 8px">Season and episode listings can change as catalogue information is refreshed. Open the watch page to review the currently listed seasons, episodes and available viewing options before choosing an episode.</p><p style="color:#c4c4cf;font-size:14px;line-height:1.7;margin:0">If a season, episode or source is temporarily unavailable, check the page again later because catalogue data and playback sources may change.</p></section>` : '';
 
     return `
     <nav aria-label="Breadcrumb" class="seo-breadcrumbs" style="padding:12px 16px 0;color:#999;font-size:12px">
@@ -410,6 +417,7 @@ function buildServerHero(subject, isTv, canonicalUrl, isMusic = false) {
                 ${detailsHtml}
                 <p class="movie-hero-overview">${escText(desc)}</p>
                 ${castHtml}
+                ${seriesGuideHtml}
                 <div class="movie-hero-actions">
                     <a class="btn-watch-now" href="${escAttr(watchHref)}">${isMusic ? 'Play Now' : 'Watch Now'}</a>
                     <a class="btn-wl" href="${escAttr(canonicalUrl)}">Details</a>
