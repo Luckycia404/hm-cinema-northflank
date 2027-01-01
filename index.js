@@ -1443,7 +1443,7 @@ seo.configure({
 // Bots / link-preview crawlers that need server-rendered SEO meta tags.
 // Regular browsers get movie.html served directly so the upstream API call
 // never blocks or rate-limits a real user visit.
-const CRAWLER_RE = /Googlebot|Google-InspectionTool|GoogleOther|bingbot|Baiduspider|YandexBot|Slurp|DuckDuckBot|facebookexternalhit|Facebot|Twitterbot|WhatsApp|TelegramBot|LinkedInBot|Discordbot|Slackbot|ia_archiver/i;
+const CRAWLER_RE = /Googlebot|Google-InspectionTool|GoogleOther|bingbot|Baiduspider|YandexBot|Slurp|DuckDuckBot|facebookexternalhit|Facebot|Twitterbot|WhatsApp|TelegramBot|LinkedInBot|Discordbot|Slackbot|ia_archiver|OpenSEO|OAI-SearchBot|GPTBot|ChatGPT-User|AhrefsBot|SemrushBot|DataForSeoBot|Screaming Frog|SiteAudit|crawler|spider/i;
 function isCrawler(req) {
     return CRAWLER_RE.test(req.headers['user-agent'] || '');
 }

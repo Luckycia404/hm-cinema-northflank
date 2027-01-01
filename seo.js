@@ -354,7 +354,18 @@ function buildServerHero(subject, isTv, canonicalUrl, isMusic = false) {
     const rating = subject.imdbRatingValue || subject.score || subject.rating || '';
     const country = subject.countryName || subject.country || '';
     const genres = String(subject.genre || '').split(',').map(s => s.trim()).filter(Boolean).slice(0, 5);
+    const genrePaths = {
+        action: 'action', comedy: 'comedy', horror: 'horror', thriller: 'thriller',
+        romance: 'romance', drama: 'drama', crime: 'crime', 'sci-fi': 'sci-fi',
+        'science fiction': 'sci-fi', 'science-fiction': 'sci-fi'
+    };
     const typeLabel = isMusic ? 'Music' : (isTv ? 'TV Series' : 'Movie');
+    const runtimeSeconds = Number(subject.duration || subject.runtime || 0);
+    const runtime = runtimeSeconds > 0 ? `${Math.floor(runtimeSeconds / 3600) ? Math.floor(runtimeSeconds / 3600) + 'h ' : ''}${Math.floor((runtimeSeconds % 3600) / 60)}m` : '';
+    const language = subject.languageName || subject.originalLanguageName || subject.language || '';
+    const directorValue = subject.directorName || subject.director || '';
+    const director = typeof directorValue === 'string' ? directorValue : (Array.isArray(directorValue) ? directorValue.map(x => typeof x === 'string' ? x : x?.name).filter(Boolean).join(', ') : (directorValue?.name || ''));
+    const cast = Array.isArray(subject._stars) ? subject._stars.map(person => person?.name).filter(Boolean).slice(0, 8) : [];
     const subjectId = subject.subjectId || subject.id || '';
     const watchHref = `/watch/${encodeURIComponent(subjectId)}?title=${encodeURIComponent(title)}`;
     const posterHtml = poster
@@ -366,7 +377,20 @@ function buildServerHero(subject, isTv, canonicalUrl, isMusic = false) {
         country && `<span class="movie-meta-chip">${escText(country)}</span>`,
     ].filter(Boolean).join('');
     const genreHtml = genres.length
-        ? `<div class="movie-genre-row">${genres.map(g => `<span class="movie-genre-tag">${escText(g)}</span>`).join('')}</div>`
+        ? `<div class="movie-genre-row">${genres.map(g => { const slug = genrePaths[g.toLowerCase()]; return slug ? `<a class="movie-genre-tag" href="/${slug}-movies-online" style="text-decoration:none;color:inherit">${escText(g)}</a>` : `<span class="movie-genre-tag">${escText(g)}</span>`; }).join('')}</div>`
+        : '';
+    const detailItems = [
+        year && `Release year: ${year}`,
+        runtime && `Runtime: ${runtime}`,
+        country && `Country: ${country}`,
+        language && `Language: ${language}`,
+        director && `Director: ${director}`,
+    ].filter(Boolean);
+    const detailsHtml = detailItems.length
+        ? `<p class="seo-title-facts" style="color:#b8b8c5;font-size:13px;line-height:1.7;margin:12px 0">${detailItems.map(escText).join(' · ')}</p>`
+        : '';
+    const castHtml = cast.length
+        ? `<section class="seo-cast" aria-label="Cast" style="margin-top:12px"><h2 style="font-size:15px;margin:0 0 5px;color:#fff">Cast</h2><p style="color:#b8b8c5;font-size:13px;line-height:1.7;margin:0">${cast.map(escText).join(', ')}</p></section>`
         : '';
 
     return `
@@ -383,7 +407,9 @@ function buildServerHero(subject, isTv, canonicalUrl, isMusic = false) {
                 <h1 class="movie-title-main">${escText(title)}</h1>
                 <div class="movie-meta-row">${meta}</div>
                 ${genreHtml}
+                ${detailsHtml}
                 <p class="movie-hero-overview">${escText(desc)}</p>
+                ${castHtml}
                 <div class="movie-hero-actions">
                     <a class="btn-watch-now" href="${escAttr(watchHref)}">${isMusic ? 'Play Now' : 'Watch Now'}</a>
                     <a class="btn-wl" href="${escAttr(canonicalUrl)}">Details</a>
