@@ -1567,7 +1567,7 @@ app.get('/sitemap.xml', async (req, res) => {
             // immediately instead of waiting for the next scheduled crawl.
             let _xml = require('fs').readFileSync(_prebuilt, 'utf8');
             const _root = seo.baseUrl(req);
-            const _staticPaths = ['/', '/sports', ...Object.keys(seoLanding.PAGES)];
+            const _staticPaths = ['/', '/sports', ...Object.keys(seoLanding.PAGES), '/movie/6593797016072372288/doomsday-avengers'];
             const _missing = _staticPaths.filter(_path => !_xml.includes(`<loc>${_root}${_path === '/' ? '/' : _path}</loc>`));
             if (_missing.length) {
                 const _today = new Date().toISOString().slice(0, 10);

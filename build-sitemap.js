@@ -18,7 +18,8 @@ const SEO_LANDING_PATHS = [
     '/romance-movies-online', '/drama-movies-online', '/crime-movies-online', '/sci-fi-movies-online',
     '/popular-movies-online', '/popular-tv-series-online', '/latest-tv-series-online',
 ];
-const STATIC_PATHS = new Set(['/', '/sports', ...SEO_LANDING_PATHS]);
+const EXTRA_CANONICAL_PATHS = ['/movie/6593797016072372288/doomsday-avengers'];
+const STATIC_PATHS = new Set(['/', '/sports', ...SEO_LANDING_PATHS, ...EXTRA_CANONICAL_PATHS]);
 const OUT_FILE = getSitemapOutputPath();
 const MAX_PAGES = Number(process.env.SITEMAP_MAX_PAGES || 20); // five newest pages plus a rotating deeper catalogue window
 const DISCOVERY_PAGE_LIMIT = Math.max(5, Number(process.env.SITEMAP_DISCOVERY_PAGE_LIMIT || 500));
@@ -604,6 +605,10 @@ async function build() {
     addUrl({ loc: `${CANONICAL_BASE}/sports`, priority: '0.8', changefreq: 'hourly' });
     for (const landingPath of SEO_LANDING_PATHS) {
         addUrl({ loc: `${CANONICAL_BASE}${landingPath}`, priority: '0.8', changefreq: 'weekly' });
+    }
+    // Keep the explicitly supported Doomsday detail page discoverable; its /watch URL is noindex.
+    for (const contentPath of EXTRA_CANONICAL_PATHS) {
+        addUrl({ loc: `${CANONICAL_BASE}${contentPath}`, priority: '0.7', changefreq: 'weekly' });
     }
 
     for (const item of seen.values()) {
