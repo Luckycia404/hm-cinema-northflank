@@ -83,7 +83,7 @@
                 const safeTitle = title.replace(/'/g, "\\'");
 
                 return `
-                <div class="slide ${index === 0 ? 'active' : ''}" style="background-image: linear-gradient(to right, rgba(0,0,0,0.85) 40%, rgba(0,0,0,0.4) 100%), url('${thumbnail}')">
+                <div class="slide ${index === 0 ? 'active' : ''}" data-slide-background="${thumbnail}" style="background-image: linear-gradient(to right, rgba(0,0,0,0.85) 40%, rgba(0,0,0,0.4) 100%)${index === 0 && thumbnail ? `, url('${thumbnail}')` : ''}">
                     <div class="container">
                         <div class="slide-inner">
                             <div class="slide-content">
@@ -137,6 +137,12 @@
 
         const outgoing = slides[currentSlide];
         const incoming = slides[index];
+        // Load the next large hero background only when its slide is selected.
+        const nextBackground = incoming.dataset.slideBackground;
+        if (nextBackground && !incoming.dataset.backgroundLoaded) {
+            incoming.style.backgroundImage = `linear-gradient(to right, rgba(0,0,0,0.85) 40%, rgba(0,0,0,0.4) 100%), url('${nextBackground}')`;
+            incoming.dataset.backgroundLoaded = 'true';
+        }
         const enterClass = direction >= 0 ? 'enter-from-right' : 'enter-from-left';
         const exitClass = direction >= 0 ? 'exit-to-left' : 'exit-to-right';
 

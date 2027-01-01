@@ -12,19 +12,19 @@
     <meta name="google-site-verification" content="TuaJmdm_zoeTK6Ke4lFoQcgIGzs2jszkp75g2i460lA" />
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>HM CINEMA - Watch Movies & TV Series Online</title>
+    <title>Watch Movies & TV Series Online | HM CINEMA</title>
     <base target="_self">
     <link rel="icon" type="image/png" sizes="512x512" href="/icon.png">
     <link rel="shortcut icon" type="image/x-icon" href="/favicon.ico">
 <link rel="apple-touch-icon" sizes="180x180" href="/icon.png">
     <link rel="manifest" href="/site.webmanifest">
     <meta name="theme-color" content="#0A0A0F">
-    <meta name="description" content="Explore movies and TV series on HM CINEMA. Search by title, discover popular releases, check movie details and find available viewing options.">
+    <meta name="description" content="Browse movies and TV series online on HM CINEMA. Discover new releases, explore popular titles and genres, and check current movie and show details.">
     <meta name="keywords" content="watch movies online, explore movies online, movie catalogue, watch TV series online, latest movies, popular movies, movie search, HM Cinema, HM CINEMA">
-    <meta name="robots" content="index, follow">
+    <meta name="robots" content="index,follow,max-image-preview:large">
     <meta name="author" content="HM CINEMA">
-    <meta property="og:title" content="HM CINEMA - Watch Movies & TV Series Online">
-    <meta property="og:description" content="Explore movies and TV series, search by title and check the viewing options listed for each title.">
+    <meta property="og:title" content="Watch Movies & TV Series Online | HM CINEMA">
+    <meta property="og:description" content="Browse movies and TV series online on HM CINEMA. Discover new releases, explore popular titles and genres, and check current movie and show details.">
     <meta property="og:type" content="website">
     <meta property="og:image" content="https://hm-cinema.me/og-image.jpg">
     <meta property="og:image:width" content="1200">
@@ -34,8 +34,8 @@
     <meta property="og:site_name" content="HM CINEMA">
     <meta property="og:locale" content="en_US">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="HM CINEMA - Watch Movies & TV Series Online">
-    <meta name="twitter:description" content="Explore movies and TV series, search by title and check the viewing options listed for each title.">
+    <meta name="twitter:title" content="Watch Movies & TV Series Online | HM CINEMA">
+    <meta name="twitter:description" content="Browse movies and TV series online on HM CINEMA. Discover new releases, explore popular titles and genres, and check current movie and show details.">
     <meta name="twitter:image" content="https://hm-cinema.me/og-image.jpg">
     <link rel="canonical" href="https://hm-cinema.me/">
     <script type="application/ld+json">
@@ -67,6 +67,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">   
 <link rel="stylesheet" href="/style.css?v=30">
 <style>
+.home-seo-heading{position:relative;z-index:4;margin:0;padding:10px 0 0;color:#fff;font-size:clamp(1.05rem,2.2vw,1.45rem);font-weight:700;line-height:1.25}
 .skeleton-card{background:#1e1e1e;border-radius:10px;overflow:hidden;min-height:200px}
 .skeleton-poster{width:100%;aspect-ratio:2/3;background:linear-gradient(90deg,#1a1a1a 25%,#2d2d2d 50%,#1a1a1a 75%);background-size:200% 100%;animation:skeletonShimmer 1.5s ease-in-out infinite}
 .skeleton-info{padding:12px}
@@ -162,7 +163,7 @@
 
                 <div class="search-box">
                     <input type="text" class="search-input" placeholder="Search movies, TV series..." id="searchInput" autocomplete="off">
-                    <button class="search-btn" id="searchBtnMain" onclick="handleSearchBtnClick(event)">
+                    <button class="search-btn" id="searchBtnMain" aria-label="Search movies and TV series" onclick="handleSearchBtnClick(event)">
                         <i class="fas fa-search"></i>
                     </button>
                     <div class="search-suggestions" id="searchSuggestions"></div>
@@ -196,12 +197,13 @@
     <div id="homePage">
         <!-- Hero Section -->
         <section class="hero" id="heroBanner">
+            <div class="container"><h1 class="home-seo-heading">Watch Movies and TV Series Online</h1></div>
             <div class="hero-slider" id="heroSlider">
                 <!-- Slides will be injected here -->
             </div>
             <div class="slider-controls">
-                <button class="slider-btn prev" onclick="moveSlider(-1)"><i class="fas fa-chevron-left"></i></button>
-                <button class="slider-btn next" onclick="moveSlider(1)"><i class="fas fa-chevron-right"></i></button>
+                <button class="slider-btn prev" aria-label="Previous featured title" onclick="moveSlider(-1)"><i class="fas fa-chevron-left"></i></button>
+                <button class="slider-btn next" aria-label="Next featured title" onclick="moveSlider(1)"><i class="fas fa-chevron-right"></i></button>
             </div>
             <div class="slider-dots" id="sliderDots"></div>
         </section>
@@ -1090,6 +1092,14 @@
                     <p><a href="#new" style="color: var(--gray); text-decoration: none;" onclick="showHomePage()">New Releases</a></p>
                     <p><a href="/watch-movies-online" style="color: var(--gray); text-decoration: none;">Watch Movies Online</a></p>
                     <p><a href="/latest-movies-online" style="color: var(--gray); text-decoration: none;">Latest Movies</a></p>
+                    <p><a href="/free-movies-online" style="color: var(--gray); text-decoration: none;">Free Movies Online</a></p>
+                    <p><a href="/popular-movies-online" style="color: var(--gray); text-decoration: none;">Popular Movies</a></p>
+                    <p><a href="/latest-tv-series-online" style="color: var(--gray); text-decoration: none;">Latest TV Series</a></p>
+                    <p><a href="/action-movies-online" style="color: var(--gray); text-decoration: none;">Action Movies</a></p>
+                    <p><a href="/comedy-movies-online" style="color: var(--gray); text-decoration: none;">Comedy Movies</a></p>
+                    <p><a href="/horror-movies-online" style="color: var(--gray); text-decoration: none;">Horror Movies</a></p>
+                    <p><a href="/romance-movies-online" style="color: var(--gray); text-decoration: none;">Romance Movies</a></p>
+                    <p><a href="/sci-fi-movies-online" style="color: var(--gray); text-decoration: none;">Sci-Fi Movies</a></p>
                     <p><a href="/free-tv-series-online" style="color: var(--gray); text-decoration: none;">Explore TV Series</a></p>
                     <p><a href="/moviebox-alternatives" style="color: var(--gray); text-decoration: none;">MovieBox Alternatives</a></p>
                 </div>
@@ -1177,17 +1187,15 @@
     document.addEventListener('keydown',function(e){if(e.key==='Escape')closeDrawer();});
     </script>
 
-<script src="/js/main.js?v=14"></script>
-<script src="/js/slider.js?v=9"></script>
+<script defer src="/js/main.js?v=15"></script>
+<script defer src="/js/slider.js?v=10"></script>
 
-<!-- HLS.js for football live stream playback -->
-<script src="https://cdn.jsdelivr.net/npm/hls.js@latest/dist/hls.min.js"></script>
-<script src="https://h5-static.aoneroom.com/spa/videoPlayPage/assets/dash.all.min.09758ca9.js"></script>
-<script src="/js/player.js?v=2"></script>
+<!-- HLS.js and dash.js are loaded on demand only when a stream needs them. -->
+<script defer src="/js/player.js?v=2"></script>
 
-<script src="/js/sports.js?v=17"></script>
+<script defer src="/js/sports.js?v=17"></script>
 
-<script src="/js/dubs.js"></script>
-<script src="/js/seo.js"></script>
+<script defer src="/js/dubs.js"></script>
+<script defer src="/js/seo.js"></script>
 </body>
 </html>

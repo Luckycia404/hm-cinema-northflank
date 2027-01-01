@@ -1352,6 +1352,9 @@ async function getSeoLandingCatalogue() {
     };
 }
 
+app.get('/free-movies/', (req, res) => res.redirect(301, '/free-movies-online'));
+app.get('/free-movies', (req, res) => res.redirect(301, '/free-movies-online'));
+
 // Focused landing pages now show real catalogue entries and link directly to
 // their canonical movie/TV detail pages, instead of asking visitors to search again.
 for (const landingPath of Object.keys(seoLanding.PAGES)) {

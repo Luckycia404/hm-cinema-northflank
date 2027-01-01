@@ -72,6 +72,25 @@ const PAGES = {
   }
 };
 
+PAGES['/free-movies-online'] = {
+  catalogue: 'movies-and-series',
+  title: 'Free Movie Sites & Movies Online | HM CINEMA',
+  description: 'Looking for free movie sites? Browse movies online on HM CINEMA, explore a changing film catalogue, compare release years and genres, and check current viewing options.',
+  h1: 'Free Movies Online',
+  intro: 'Explore movies listed in the HM CINEMA catalogue. Browse the current selection, compare release years and genres, and open each title page to check its current viewing options and availability.',
+  sections: [
+    ['Browse movies by title', 'Explore the movie listings below and open an individual title page to review its release information, description and current viewing options.'],
+    ['Check availability before watching', 'Catalogue listings and viewing options can change. A title appearing here does not guarantee that every source, quality or playback option will always be available.'],
+    ['Find more films by genre', 'Use the action, comedy, horror, romance, thriller and science-fiction collections to discover films by the genre information supplied with each catalogue entry.']
+  ],
+  faqs: [
+    ['Is HM CINEMA a free movie site?', 'HM CINEMA is an independent movie discovery website with a catalogue of films and viewing options where available. Check each title page for current availability and any conditions.'],
+    ['Can I browse movies online for free?', 'HM CINEMA provides a movie catalogue and lists viewing options where available. Check the individual title page for current availability and any conditions.'],
+    ['Are all movies always available?', 'No. Catalogue entries and viewing options can change, and availability may vary by title, source, device and location.'],
+    ['How do I find a particular movie?', 'Use the site search or browse the movie listings below. Compare the release year and title details before opening a result.']
+  ]
+};
+
 // Additional catalogue-led landing pages. Each page is backed by real titles
 // from the live feed; genres are filtered from the feed's structured genre field.
 const GENRE_PAGES = [
@@ -165,7 +184,7 @@ function renderCard(item) {
     ? new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(parsedDate)
     : (releaseDate.match(/\b(?:19|20)\d{2}\b/) || [])[0] || '';
   const meta = [releaseLabel, item.genre || ''].filter(Boolean).join(' · ');
-  return `<article class="title-card"><a class="poster-link" href="${href}">${poster ? `<img src="${poster}" alt="${title} poster" loading="lazy" decoding="async">` : '<span class="poster-placeholder">HM CINEMA</span>'}<span class="card-title">${title}</span></a>${meta ? `<p class="card-meta">${escapeHtml(meta)}</p>` : ''}<a class="details-link" href="${href}">View details</a></article>`;
+  return `<article class="title-card"><a class="poster-link" href="${href}">${poster ? `<img src="${poster}" alt="${title} poster" loading="lazy" decoding="async" width="300" height="450">` : '<span class="poster-placeholder">HM CINEMA</span>'}<span class="card-title">${title}</span></a>${meta ? `<p class="card-meta">${escapeHtml(meta)}</p>` : ''}<a class="details-link" href="${href}">View details</a></article>`;
 }
 
 function render(pathname, catalogue = {}) {

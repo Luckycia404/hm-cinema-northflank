@@ -44778,4 +44778,10 @@
     <priority>0.6</priority>
     <changefreq>weekly</changefreq>
   </url>
+  <url>
+    <loc>https://hm-cinema.me/free-movies-online</loc>
+    <lastmod>2027-01-01</lastmod>
+    <priority>0.8</priority>
+    <changefreq>weekly</changefreq>
+  </url>
 </urlset>

@@ -996,7 +996,34 @@ function _switchLsmStream(idx) {
     watchFootball(url, titleEl ? titleEl.textContent : '', leagueEl ? leagueEl.textContent.replace(/^·\s*/,'') : '', _lsmAllStreams[0] && _lsmAllStreams[0]._matchId || '', '', _lsmAllStreams, sportsCurrent.matchData);
 }
 
+function ensureSportsHlsLibrary() {
+    if (window.Hls) return Promise.resolve(window.Hls);
+    if (window.__hmSportsHlsPromise) return window.__hmSportsHlsPromise;
+    window.__hmSportsHlsPromise = new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = 'https://cdn.jsdelivr.net/npm/hls.js@latest/dist/hls.min.js';
+        script.async = true;
+        script.onload = () => window.Hls ? resolve(window.Hls) : reject(new Error('HLS.js loaded without its API'));
+        script.onerror = () => { window.__hmSportsHlsPromise = null; reject(new Error('Could not load HLS.js')); };
+        document.head.appendChild(script);
+    });
+    return window.__hmSportsHlsPromise;
+}
+
 function watchFootball(streamUrl, title, league, matchId, proxyUrl, streams, matchData) {
+    const initialVideo = document.getElementById('lsmVideo');
+    const isFileStream = /\.(?:mp4|webm|mov)(?:$|\?)/i.test(streamUrl) || String(streamUrl).startsWith('/api/sportsnow/clip?url=');
+    const nativeHls = initialVideo && initialVideo.canPlayType('application/vnd.apple.mpegurl');
+    if (!isFileStream && !nativeHls && !(window.Hls && window.Hls.isSupported())) {
+        ensureSportsHlsLibrary().then(() => watchFootball(streamUrl, title, league, matchId, proxyUrl, streams, matchData)).catch(error => {
+            console.error('[Sports] HLS.js failed to load:', error);
+            const modal = document.getElementById('liveSportsModal');
+            const errorEl = document.getElementById('lsmError');
+            if (modal) { modal.classList.add('lsm-open'); document.body.style.overflow = 'hidden'; }
+            if (errorEl) { errorEl.textContent = 'The live-stream player could not be loaded. Please try again.'; errorEl.classList.add('lsm-show'); }
+        });
+        return;
+    }
     const modal    = document.getElementById('liveSportsModal');
     const video    = document.getElementById('lsmVideo');
     const titleEl  = document.getElementById('lsmTitle');

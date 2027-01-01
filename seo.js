@@ -236,6 +236,12 @@ function buildPageDescription(subject, isMusic = false) {
             ? `Explore ${title}${genre ? ' — ' + genre : ''} music on HM CINEMA.`
             : `Stream ${title}${genre ? ' (' + genre + ')' : ''} in HD on HM CINEMA.`;
     }
+    const year = extractReleaseYear(subject);
+    const genres = String(subject.genre || '').split(',').map(value => value.trim()).filter(Boolean).slice(0, 2);
+    if (desc.length < 105) {
+        const context = `Explore ${title}${year ? ` (${year})` : ''} on HM CINEMA${genres.length ? `, including ${genres.join(' and ')} details` : ''}. Check the title page for release information and current viewing options.`;
+        desc = desc ? `${desc} ${context}` : context;
+    }
     if (desc.length > 155) desc = desc.slice(0, 152).trimEnd() + '...';
     return desc;
 }
@@ -506,7 +512,7 @@ async function buildSitemapXml(req) {
     const urls = [
         { loc: `${root}/`, priority: '1.0', changefreq: 'daily' },
         { loc: `${root}/sports`, priority: '0.8', changefreq: 'hourly' },
-        ...['/watch-movies-online', '/latest-movies-online', '/moviebox-alternatives', '/free-tv-series-online']
+        ...['/watch-movies-online', '/latest-movies-online', '/free-movies-online', '/moviebox-alternatives', '/free-tv-series-online']
             .map(landingPath => ({ loc: `${root}${landingPath}`, priority: '0.8', changefreq: 'weekly' })),
     ];
 

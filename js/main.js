@@ -35,6 +35,20 @@ function resetDashPlayer() {
     }
 }
 
+function ensureDashJs() {
+    if (window.dashjs && window.dashjs.MediaPlayer) return Promise.resolve(window.dashjs);
+    if (window.__hmDashJsPromise) return window.__hmDashJsPromise;
+    window.__hmDashJsPromise = new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = 'https://h5-static.aoneroom.com/spa/videoPlayPage/assets/dash.all.min.09758ca9.js';
+        script.async = true;
+        script.onload = () => window.dashjs ? resolve(window.dashjs) : reject(new Error('dash.js loaded without its API'));
+        script.onerror = () => { window.__hmDashJsPromise = null; reject(new Error('Could not load dash.js')); };
+        document.head.appendChild(script);
+    });
+    return window.__hmDashJsPromise;
+}
+
 function loadMediaSource(videoPlayer, source, autoplay = false, options = {}) {
     // Let the viewer's browser fetch signed media directly before falling
     // back to the VPS proxy. The VPS IP may be rate-limited by the CDN.
@@ -54,8 +68,11 @@ function loadMediaSource(videoPlayer, source, autoplay = false, options = {}) {
 
     if (isDashSource(source)) {
         if (!window.dashjs || !window.dashjs.MediaPlayer) {
-            console.error('[DASH] dash.js did not load');
-            return false;
+            ensureDashJs().then(() => loadMediaSource(videoPlayer, source, autoplay, options)).catch(error => {
+                console.error('[DASH] Could not load dash.js:', error);
+                if (typeof showQuickMessage === 'function') showQuickMessage('DASH playback library could not be loaded.', 'error');
+            });
+            return true;
         }
 
         const dashUrl = source.proxyUrl || source.streamUrl || source.directUrl || source.cdnUrl;
@@ -1386,7 +1403,9 @@ function displayMovies(movies, gridId, append = false) {
         const safeTitle = title.replace(/'/g, "\\'");
         
         // Use same card design for both homepage and view all - click to open modal
-        const isAboveFold = index < 8;
+        // Only the first poster in a row is high priority. Loading eight
+        // large remote posters eagerly in every homepage rail delays LCP.
+        const isAboveFold = index === 0;
         return `
         <div class="movie-card homepage-card" data-movie-id="${String(movieId).replace(/"/g, '&quot;')}" onclick="location.href='/${urlType}/${movieId}'" style="cursor: pointer;">
             <div style="position: relative;">
@@ -1394,7 +1413,7 @@ function displayMovies(movies, gridId, append = false) {
                      alt="${safeTitle}" 
                      class="movie-poster"
                      loading="${isAboveFold ? 'eager' : 'lazy'}"
-                     ${isAboveFold ? 'fetchpriority="high"' : 'decoding="async"'}
+                     ${isAboveFold ? 'fetchpriority="high" decoding="async"' : 'decoding="async"'}
                      onerror="this.src='https://via.placeholder.com/300x450/333/666?text=Image+Not+Found'">
                 <div class="trailer-overlay">
                     <div class="trailer-play-btn">

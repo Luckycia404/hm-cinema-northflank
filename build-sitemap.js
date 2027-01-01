@@ -13,7 +13,7 @@ const PORT = process.env.PORT || 5000;
 const LOCAL_API = `http://127.0.0.1:${PORT}`;
 const CANONICAL_BASE = process.env.CANONICAL_BASE_URL || 'https://hm-cinema.me';
 const SEO_LANDING_PATHS = [
-    '/watch-movies-online', '/latest-movies-online', '/moviebox-alternatives', '/free-tv-series-online',
+    '/watch-movies-online', '/latest-movies-online', '/free-movies-online', '/moviebox-alternatives', '/free-tv-series-online',
     '/action-movies-online', '/comedy-movies-online', '/horror-movies-online', '/thriller-movies-online',
     '/romance-movies-online', '/drama-movies-online', '/crime-movies-online', '/sci-fi-movies-online',
     '/popular-movies-online', '/popular-tv-series-online', '/latest-tv-series-online',
