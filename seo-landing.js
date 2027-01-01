@@ -200,9 +200,18 @@ function renderCard(item) {
   return `<article class="title-card"><a class="poster-link" href="${href}">${poster ? `<img src="${poster}" alt="${title} poster" loading="lazy" decoding="async" width="300" height="450">` : '<span class="poster-placeholder">HM CINEMA</span>'}<span class="card-title">${title}</span></a>${meta ? `<p class="card-meta">${escapeHtml(meta)}</p>` : ''}<a class="details-link" href="${href}">View details</a></article>`;
 }
 
+function trimMetaDescription(value, maxLength = 155) {
+  const clean = String(value || '').replace(/\s+/g, ' ').trim();
+  if (clean.length <= maxLength) return clean;
+  const cutoff = Math.max(40, maxLength - 3);
+  const prefix = clean.slice(0, cutoff).replace(/\s+\S*$/, '').trimEnd();
+  return `${prefix}...`;
+}
+
 function render(pathname, catalogue = {}) {
   const page = PAGES[pathname];
   if (!page) return null;
+  const metaDescription = trimMetaDescription(page.description);
   const canonical = BASE + pathname;
   let catalogueHtml = '';
   let listedItems = [];
@@ -230,7 +239,7 @@ function render(pathname, catalogue = {}) {
     '@context': 'https://schema.org', '@type': 'FAQPage',
     mainEntity: page.faqs.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } }))
   };
-  const pageJson = { '@context': 'https://schema.org', '@type': 'CollectionPage', name: page.title, description: page.description, url: canonical, isPartOf: { '@type': 'WebSite', name: 'HM CINEMA', url: BASE + '/' } };
+  const pageJson = { '@context': 'https://schema.org', '@type': 'CollectionPage', name: page.title, description: metaDescription, url: canonical, isPartOf: { '@type': 'WebSite', name: 'HM CINEMA', url: BASE + '/' } };
   if (listedItems.length) {
     pageJson.mainEntity = {
       '@type': 'ItemList',
@@ -242,8 +251,8 @@ function render(pathname, catalogue = {}) {
   const faqs = page.faqs.map(([q, a]) => `<section class="faq"><h3>${escapeHtml(q)}</h3><p>${escapeHtml(a)}</p></section>`).join('\n');
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${escapeHtml(page.title)}</title><meta name="description" content="${escapeHtml(page.description)}"><meta name="robots" content="index,follow,max-image-preview:large">
-<link rel="canonical" href="${canonical}"><meta property="og:type" content="website"><meta property="og:site_name" content="HM CINEMA"><meta property="og:title" content="${escapeHtml(page.title)}"><meta property="og:description" content="${escapeHtml(page.description)}"><meta property="og:url" content="${canonical}"><meta property="og:image" content="${BASE}/og-image.jpg"><meta name="twitter:card" content="summary_large_image">
+<title>${escapeHtml(page.title)}</title><meta name="description" content="${escapeHtml(metaDescription)}"><meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="${canonical}"><meta property="og:type" content="website"><meta property="og:site_name" content="HM CINEMA"><meta property="og:title" content="${escapeHtml(page.title)}"><meta property="og:description" content="${escapeHtml(metaDescription)}"><meta property="og:url" content="${canonical}"><meta property="og:image" content="${BASE}/og-image.jpg"><meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">${JSON.stringify(pageJson)}</script><script type="application/ld+json">${JSON.stringify(faqJson)}</script>
 <style>*{box-sizing:border-box}body{margin:0;background:#0a0a0f;color:#eee;font:16px/1.7 system-ui,-apple-system,Segoe UI,sans-serif}main{max-width:1100px;margin:auto;padding:28px 20px 60px}a{color:#ff6670}header{border-bottom:1px solid #292936;padding:18px 20px}header a{color:#fff;text-decoration:none;font-weight:800;letter-spacing:.08em}.eyebrow{color:#ff6670;text-transform:uppercase;font-size:.78rem;font-weight:700;letter-spacing:.12em;margin-top:28px}h1{font-size:clamp(2rem,6vw,3.3rem);line-height:1.12;margin:10px 0 16px;color:#fff}h2{font-size:1.35rem;color:#fff;margin-bottom:6px}h3{font-size:1.05rem;color:#fff;margin-bottom:4px}.intro{font-size:1.12rem;color:#c9c9d2}.panel{background:#15151f;border:1px solid #292936;border-radius:14px;padding:20px;margin:24px 0}section{margin:28px 0}.cta{display:inline-block;background:#e50914;color:#fff;text-decoration:none;font-weight:700;padding:12px 18px;border-radius:9px;margin:10px 0}.muted{color:#aaa;font-size:.92rem}.catalog-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px;margin-top:18px}.title-card{min-width:0;background:#15151f;border:1px solid #292936;border-radius:12px;overflow:hidden;padding-bottom:10px}.poster-link{display:block;color:#fff;text-decoration:none}.title-card img,.poster-placeholder{display:block;width:100%;aspect-ratio:2/3;object-fit:cover;background:#222}.poster-placeholder{display:grid;place-items:center;color:#aaa;font-size:.8rem}.card-title{display:block;padding:9px 9px 0;font-weight:650;line-height:1.3;font-size:.92rem}.card-meta{padding:0 9px;margin:5px 0;color:#aaa;font-size:.78rem}.details-link{display:inline-block;margin:4px 9px 0;font-size:.82rem;font-weight:650}.catalogue-section{margin:34px 0}.catalogue-section h2{font-size:1.55rem}.faq{margin:20px 0}footer{border-top:1px solid #292936;padding-top:20px;margin-top:40px}@media(max-width:900px){.catalog-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}}@media(max-width:560px){main{padding:22px 14px 44px}.catalog-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.card-title{font-size:.78rem;padding:7px 6px 0}.card-meta{font-size:.68rem;padding:0 6px}.details-link{font-size:.72rem;margin-left:6px}}</style></head>
 <body><header><a href="${BASE}/">HM CINEMA</a></header><main><div class="eyebrow">Movie & TV discovery</div><h1>${escapeHtml(page.h1)}</h1><p class="intro">${escapeHtml(page.intro)}</p><a class="cta" href="${BASE}/">Explore HM CINEMA</a>

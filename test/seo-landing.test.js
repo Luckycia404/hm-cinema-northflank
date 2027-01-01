@@ -16,6 +16,8 @@ test('free movies landing page has canonical metadata and useful content', () =>
     assert.match(html, /Example Film/);
     assert.match(html, /Is HM CINEMA a free movie site\?/);
     assert.match(html, /application\/ld\+json/);
+    const meta = html.match(/<meta name=\"description\" content=\"([^\"]+)\"/);
+    assert.ok(meta && meta[1].length <= 160, 'landing meta description should be at most 160 characters');
 });
 
 test('catalogue poster images are resized and converted to WebP on the supported CDN', () => {
