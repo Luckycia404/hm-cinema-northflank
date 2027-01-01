@@ -5,7 +5,7 @@ const PAGES = {
   '/watch-movies-online': {
     catalogue: 'movies-and-series',
     title: 'Watch Movies Online | HM CINEMA',
-    description: 'Browse movies and TV series on HM CINEMA. Explore available titles by poster, release year and genre, then open individual pages for details and viewing information.',
+    description: 'Browse movies and TV series on HM CINEMA. Explore titles by release year and genre, then open each page for current details and viewing options.',
     h1: 'Watch Movies Online',
     intro: 'Browse available movies and TV series from the catalogue. Compare titles by release year and genre, then open a title page to review its details and viewing options.',
     sections: [
@@ -22,7 +22,7 @@ const PAGES = {
   '/latest-movies-online': {
     catalogue: 'latest-movies',
     title: 'New Movies Online & Latest Releases | HM CINEMA',
-    description: 'Discover new movies online and browse the latest releases listed in the HM CINEMA catalogue. Compare release dates and genres, then open individual movie pages for details and current viewing information.',
+    description: 'Discover the latest movies listed on HM CINEMA. Browse new releases by year and genre, then open each film for current details and viewing options.',
     h1: 'New Movies & Latest Releases',
     intro: 'Looking for new movies online? Explore recent releases currently listed in the catalogue. Compare posters, release dates and genres, then open an individual movie page for its details and current viewing information.',
     sections: [
@@ -56,7 +56,7 @@ const PAGES = {
   '/free-tv-series-online': {
     catalogue: 'series',
     title: 'TV Series Online | Explore Shows | HM CINEMA',
-    description: 'Explore TV series on HM CINEMA. Browse available shows, compare release years and genres, and open individual series pages for details and current viewing information.',
+    description: 'Explore TV series on HM CINEMA. Browse shows by release year and genre, then open each page for current details and viewing options.',
     h1: 'Explore TV Series Online',
     intro: 'Browse TV series listed in the catalogue. Compare show names, release years and genres, then open an individual series page to check its details and viewing information.',
     sections: [
@@ -75,7 +75,7 @@ const PAGES = {
 PAGES['/free-movies-online'] = {
   catalogue: 'movies-and-series',
   title: 'Free Movie Sites & Movies Online | HM CINEMA',
-  description: 'Looking for free movie sites? Browse movies online on HM CINEMA, explore a changing film catalogue, compare release years and genres, and check current viewing options.',
+  description: 'Looking for free movie sites? Browse HM CINEMA's film catalogue, explore genres and check each title's current viewing options.',
   h1: 'Free Movies Online',
   intro: 'Explore movies listed in the HM CINEMA catalogue. Browse the current selection, compare release years and genres, and open each title page to check its current viewing options and availability.',
   sections: [
